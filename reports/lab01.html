@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>子域名收集 · 实验报告</title>
+  <link rel="stylesheet" href="../assets/report.css">
+</head>
+<body>
+  <header class="report-head">
+    <div class="report-kicker">实验报告原文</div>
+    <h1>子域名收集</h1>
+    
+  </header>
+  <article class="report-doc">
+    <p>﻿</p>
+<p>课程实践报告</p>
+<p><strong>课程 <u>网络攻防技术(314006040)</u></strong></p>
+<p><strong>课 序 号 <u>2</u></strong></p>
+<p><strong>作业名称 <u>子域名收集实验</u></strong></p>
+<p><strong>评分</strong></p>
+<p><strong>姓名</strong> <u>（已隐去）</u> <strong>学号</strong> <u>（已隐去）</u></p>
+<p><strong>评阅意见</strong></p>
+<h1>作业题目</h1>
+<p>文件夹 Lab1_code 提供了基于 Bing 搜索引擎的基础代码。该代码使用site:qq.com 查询语法，被动收集 qq.com 及其子域名。请理解代码中的网络请求、HTML 解析、域名校验、去重和排序过程，并在此基础上扩展实现百度搜索引擎的子域名收集功能</p>
+<h1>实验步骤及结果</h1>
+<p>1.编写百度搜索代码</p>
+<ol>
+<li>
+<p>百度在线抓取直接被反爬拦截，没有拿到子域名，因此选择离线解析</p>
+</li>
+<li>
+<p>百度搜索site:qq.com并保存网页为html文件，用于离线解析</p>
+</li>
+<li>
+<p>抓取成果</p>
+</li>
+</ol>
+<p>可以发现最终并不是离线解析htl文件获得的结果，而是在在线解析获得结果；重新打开代码文件并运行又出现无返回结果的情况。我查阅资料后得知：百度具备动态反爬风控，同一套脚本，有时会拦截返回验证码，有时允许脚本直接获取搜索结果。因此本次运行未触发风控，在线抓取百度成功拿到子域名，采用实验第一种验收方案。</p>
+<p>此外，我也发现尝试备选离线解析方案：浏览器将百度搜索页另存为本地HTML并离线解析的方法并没有成功。用记事本打开html文件后发现百度搜索结果由JS动态渲染，保存的静态HTML中没有结果超链接DOM节点，BeautifulSoup不能执行JS，导致离线解析无法提取域名，所以在此环境下失效。</p>
+
+  </article>
+</body>
+</html>

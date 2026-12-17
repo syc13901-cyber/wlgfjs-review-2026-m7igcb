@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Shellcode 编写 · 实验报告</title>
+  <link rel="stylesheet" href="../assets/report.css">
+</head>
+<body>
+  <header class="report-head">
+    <div class="report-kicker">实验报告原文</div>
+    <h1>Shellcode 编写</h1>
+    
+  </header>
+  <article class="report-doc">
+    <p>﻿课程实践报告</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>课</th>
+<th>程网络攻防技术(314006040)</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>课序号</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>作业名称</td>
+<td>shellcode</td>
+<td>编写</td>
+</tr>
+<tr>
+<td>----</td>
+<td>---------</td>
+<td>-------------</td>
+</tr>
+<tr>
+<td>评</td>
+<td>分</td>
+<td></td>
+</tr>
+<tr>
+<td>姓</td>
+<td>名（已隐去）学号</td>
+<td>（已隐去）</td>
+</tr>
+<tr>
+<td>评阅意见</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>网络攻防技术(314006040)
+1 作业题目</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>shellcode</th>
+<th>广泛用于许多涉及代码注入的攻击中。编写</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>shellcode</td>
+<td>是相当有挑战性的。虽然我们可以很容易地从互联网上找</td>
+<td></td>
+</tr>
+<tr>
+<td>到现有的</td>
+<td>shellcode，但是能够从头开始编写我们自己的</td>
+<td>shellcode</td>
+</tr>
+<tr>
+<td>总是令人兴奋的。shellcode 中涉及到几种有趣的技术。本实验室的</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>目的是帮助学生理解这些技术，以便他们能够编写自己的shellcode。</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>编写shellcode 有几个挑战，一个是确保二进制文件中没有0x00，</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>另一个是找出命令中使用的数据的地址。第一个挑战不是很难解决，</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>有几种方法可以解决它。第二个挑战的解决方案导致了编写外壳代码</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>的两种典型方法。在一种方法中，数据在执行期间被推入堆栈，因此</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>可以从堆栈指针获得它们的地址。在第二种方法中，数据存储在代码</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>区域中，就在调用指令之后，因此在调用调用函数时，其地址被推入</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>堆栈（作为返回地址）。两种解决方案都非常优雅，我们希望学生能</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>够学习这两种技术。</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2 实验环境与测试端口构造方法</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>实验环境</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>层</td>
+<td>配置</td>
+<td></td>
+</tr>
+<tr>
+<td>---</td>
+<td>---------------</td>
+<td>---</td>
+</tr>
+<tr>
+<td>宿主机</td>
+<td>Windowsx86_64PC</td>
+<td></td>
+</tr>
+<tr>
+<td>虚拟机</td>
+<td>SEEDUbuntu20.04</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>网络攻防技术(314006040)
+实验步骤
+一、实验准备
+检查实验环境
+二、实验步骤
+任务一
+1.a
+编译并运行基础shellcode</p>
+<ol>
+<li>创建实验目录和汇编文件
+mkdir-p~/Desktop/shellcode-lab/task1
+cd~/Desktop/shellcode-lab/task1
+cat&gt;mysh.s&lt;&lt;'EOF'
+section.text
+global_start
+_start:
+;Construct&quot;/bin//sh&quot;onthestack
+xoreax,eax
+pusheax</li>
+</ol>
+<p>网络攻防技术(314006040)
+push&quot;//sh&quot;
+push&quot;/bin&quot;
+movebx,esp
+;Constructargv={command,NULL}
+pusheax
+pushebx
+movecx,esp
+;envp=NULL
+xoredx,edx
+;execve(command,argv,envp)
+xoreax,eax
+moval,0x0b
+int0x80
+EOF
+2. 编译、链接并检查文件类型
+3. 验证是否启动新的shell
+可发现两个PID不一致
+4. 返回原shell 查看机器码</p>
+<p>网络攻防技术(314006040)</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>反汇编结果正确：.text</th>
+<th>段共 27 字节，没有</th>
+<th>00 字节。xxd</th>
+<th>中其他位置的大量</th>
+<th>00</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>属于ELF 文件结构，不代表Shellcode</td>
+<td>含零字节。</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>机器码为31c050682f2f7368682f62696e89e3505389e131d231c0b00bcd80</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>网络攻防技术(314006040)</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>5. 提取.text</th>
+<th>段验证</th>
+<th></th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>结果为：</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>1.b ：执行</td>
+<td>/bin/bash</td>
+<td>，不添加多余</td>
+<td>/ ，且机器码不能包含</td>
+<td>00</td>
+</tr>
+<tr>
+<td>-------------------------</td>
+<td>---------</td>
+<td>------</td>
+<td>-----------</td>
+<td>---</td>
+</tr>
+<tr>
+<td>1. 执行/bin/bash：按顺序放入栈（反向）</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>pushbyte0x68</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>push&quot;/bas&quot;</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>push&quot;/bin&quot;</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>记住栈顶地址复制给ebx</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>movebx,esp</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2. 执行字符串execve(&quot;/bin/bash&quot;,{&quot;/bin/bash&quot;,NULL},NULL)；</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>----------------------------------------------------</td>
+<td>---</td>
+<td>---</td>
+<td>---</td>
+<td>---</td>
+</tr>
+<tr>
+<td>准备参数数组</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>pusheax</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>pushebx</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>movecx,esp</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>其中eax=0，ebx→&quot;/bin/bash&quot;字符串，ecx→argv</td>
+<td></td>
+<td></td>
+<td>数组</td>
+</tr>
+<tr>
+<td>---</td>
+<td>-----------------------------------</td>
+<td>---</td>
+<td>---</td>
+<td>---</td>
+</tr>
+<tr>
+<td>设置环境变量:xoredx,edx</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>让系统执行</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>moval,0x0b</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>int0x80</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>网络攻防技术(314006040)
+3. 编译并检查机器码
+4. 验证</p>
+<ol>
+<li>C</li>
+<li>让/bin/sh执行ls-la
+放入零作为字符串末尾的结束符；拼凑 ls-la命令并保存地址；三次 push构成
+/bin//sh并保存命令字符串地址；构造argv且顺序为[0]到[3]。</li>
+</ol>
+<p>网络攻防技术(314006040)
+2. 编译并运行</p>
+<p>网络攻防技术(314006040)
+3. 检查有无零字节
+运行</p>
+<ol>
+<li>D /usr/bin/env
+| 1. 把三个      | name=value    | 字符串放在栈上，再把它们的地址依次放进数组。 |
+| ----------- | ------------- | ---------------------- |
+| esi、edi、ebp | 分别保存三个字符串的地址。 |                        |</li>
+</ol>
+<p>网络攻防技术(314006040)
+其中代码在栈上腾出恰好5字节，写入cccc=1234 以及结尾零字节
+，作为4的倍数，无需在字符串末尾添加空格。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>2. 编译并运行</th>
+<th></th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3. 提取并检查机器码</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Length:83bytes</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Hex:31c0506831323334686161613d89e6506835363738686262623d89e7506831</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>32333483ec05c7042463636363c64424043d89e550682f656e76682f62696e682f7</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>5737289e3505389e15055575689e2b00bcd80</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Zerobytes:0</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>任务二：把字符串和数组放入代码段</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>jmpshorttwo</td>
+<td>跳过one，到达callone。call</td>
+<td>跳回 one 时，会把紧跟在</td>
+<td>call 后面的</td>
+</tr>
+<tr>
+<td>-----------</td>
+<td>--------------------</td>
+<td>--------------</td>
+<td>--------</td>
+</tr>
+<tr>
+<td>数据地址压栈，再用popebx 取出这个地址；随后把占位符改成字符串结束符和</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>数组指针。因为程序会改写.text 代码段，链接时要加--omagic。</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>网络攻防技术(314006040)
+编译并运行</p>
+<p>网络攻防技术(314006040)</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>任务三：写</th>
+<th>64 位代码，执行恰好</th>
+<th>9字节的/bin/bash，并检查机器码不含零字</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>节。</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>这段代码用栈上的零值作为结尾，再把h写到结尾前面</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>1. pushrax</td>
+<td>把8 个零字节放到栈上。</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>----------</td>
+<td>------------</td>
+<td>---</td>
+<td>---</td>
+</tr>
+</tbody>
+</table></div>
+<ol start="2">
+<li>movbyte[rsp],0x68 把栈顶第一个字节改成h，得到h\0...。</li>
+<li>立即数 0x7361622f6e69622f按 little-endian 存入内存后是/bin/bas。pushrbx
+把它放在h前面。
+| 4. 因此rdi指向的字符串是/bin/bash，长度正好9 |              | 字节，后面跟字符串结束符。 |                |
+| ------------------------------ | ------------ | ------------- | -------------- |
+| 在64位Linux                      | 调用约定里，execve | 使用rdi、rsi、rdx | 传前三个参数。syscall |</li>
+</ol>
+<p>网络攻防技术(314006040)
+发起系统调用；调用号59（十六进制0x3b）对应execve。
+编译并运行
+Bash版本正常，/proc/$$/exe指向/usr/bin/bash。启动时出现的管理员提示不影
+响结果；程序没有调用sudo
+确认64位代码不含00字节：</p>
+<p>网络攻防技术(314006040)
+实验总结
+3
+有趣观察与感受
+一是我理解到“机器码里没有零字节”不等于“运行时不能用零”。例如，Task1.b</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>用一条不含零字节的指令，在栈上生成字符串结束符；Task2</th>
+<th></th>
+<th>也先在代码段放占</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>位字符，再运行时改写成字符串结束符和指针。二是，同一个目标在x86和x86-</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>64 下都能完成，但传参寄存器和系统调用指令不同：32</td>
+<td></td>
+<td>位使用 ebx/ecx/edx</td>
+<td>和</td>
+</tr>
+<tr>
+<td>---------------------------</td>
+<td>-------</td>
+<td>---------------</td>
+<td>---</td>
+</tr>
+<tr>
+<td>int0x80，64位使用rdi/rsi/rdx 和</td>
+<td>syscall</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>心得体会</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>这次实验让我从汇编指令一路观察到系统调用的实际执行过程。我发现，</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Shellcode 的难点不只是写出能执行的指令，还要考虑字符串怎样放进内存、地</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>址怎样取得，以及机器码中哪些字节会影响复制和执行。通过在栈上逆序构造字</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>符串，我理解了x86的little-endian</td>
+<td>存储方式；通过构造argv</td>
+<td>和环境变量数组，</td>
+<td></td>
+</tr>
+<tr>
+<td>----------------------------------</td>
+<td>-------------</td>
+<td>------------</td>
+<td>---</td>
+</tr>
+<tr>
+<td>我也更清楚地认识了execve()的参数结构。Task2使用call</td>
+<td></td>
+<td>和pop 获取数据地址，</td>
+<td></td>
+</tr>
+<tr>
+<td>让我看到代码本身也能提供数据位置。最后，比较32位和64位版本后，我对系</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>统调用约定的差异有了更直观的认识。整个过程让我体会到，底层程序既需要理</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>解内存布局，也需要逐字节验证结果。</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+
+  </article>
+</body>
+</html>

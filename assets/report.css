@@ -1,0 +1,51 @@
+:root {
+  --ink: #17222c;
+  --muted: #66747f;
+  --line: #e4d9c7;
+  --blue: #1d5d82;
+  --accent: #b23a2b;
+  --font-sans: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+  --font-serif: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: #fffdf8;
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+.report-head { max-width: 940px; margin: 0 auto; padding: 35px 34px 12px; }
+.report-kicker { color: var(--accent); font-size: 0.71rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+.report-head h1 { margin: 4px 0 0; font-family: var(--font-serif); font-size: clamp(1.55rem, 3vw, 2.2rem); line-height: 1.35; }
+.report-note { margin: 8px 0 0; padding: 8px 12px; color: #725c43; border-left: 3px solid #d6a567; border-radius: 0 7px 7px 0; background: #faf1e2; font-size: 0.8rem; }
+.report-doc { max-width: 940px; margin: 0 auto; padding: 8px 34px 80px; overflow-wrap: anywhere; }
+.report-doc > :first-child { margin-top: 0.6em; }
+h1, h2, h3, h4 { color: #162b36; font-family: var(--font-serif); line-height: 1.45; }
+h1 { margin: 1.25em 0 0.45em; font-size: 1.58rem; }
+h2 { margin: 1.1em 0 0.4em; font-size: 1.35rem; }
+h3 { margin: 1em 0 0.35em; font-size: 1.1rem; }
+h4 { margin: 1em 0 0.35em; font-size: 1rem; }
+p { margin: 0.62em 0; }
+ul, ol { margin: 0.55em 0; padding-left: 1.45em; }
+li { margin: 0.3em 0; }
+a { color: var(--blue); text-underline-offset: 2px; }
+img { display: none; }
+code { padding: 1px 5px; border-radius: 5px; color: #22404d; background: #eff2f0; font-family: var(--font-mono); font-size: 0.9em; }
+pre { margin: 12px 0; padding: 13px 15px; overflow-x: auto; color: #e9f1f4; border-radius: 10px; background: #142630; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.65; }
+pre code { padding: 0; color: inherit; background: transparent; }
+blockquote { margin: 12px 0; padding: 7px 13px; color: #455964; border-left: 3px solid #d2a46b; background: #fbf4e8; }
+hr { margin: 24px 0; border: 0; border-top: 1px solid var(--line); }
+.table-wrap { margin: 15px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; background: #fffdf8; font-size: 0.83rem; line-height: 1.65; }
+th, td { padding: 8px 10px; border: 1px solid var(--line); vertical-align: top; text-align: left; }
+th { color: #293e49; background: #f3ecdf; font-weight: 800; }
+tr:nth-child(even) td { background: #fbf8f2; }
+@media (max-width: 700px) {
+  .report-head { padding: 26px 18px 10px; }
+  .report-doc { padding: 7px 18px 60px; font-size: 14.5px; }
+  body { font-size: 14.5px; }
+}

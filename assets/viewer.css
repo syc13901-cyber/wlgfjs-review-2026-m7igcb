@@ -1,0 +1,91 @@
+:root {
+  --font-sans: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+  --font-serif: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body.viewer-page {
+  margin: 0;
+  overflow: hidden;
+  color: #e9f2f6;
+  background: #15242f;
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+a { color: inherit; }
+button { font: inherit; }
+
+.viewer-topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 max(356px, calc((100vw - 1280px) / 2 + 356px)) 0 18px;
+  background: #13212c;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.viewer-back {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  color: #ffe4ba;
+  border: 1px solid rgba(255, 212, 151, 0.38);
+  border-radius: 9px;
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.viewer-back:hover { background: rgba(255, 255, 255, 0.08); }
+.viewer-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #eff6f8;
+  font-family: var(--font-serif);
+  font-size: 1.04rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.viewer-open {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  color: #d8e5ec;
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 0.73rem;
+}
+.viewer-open:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.viewer-hint { color: #9db5c1; font-size: 0.72rem; white-space: nowrap; }
+
+.viewer-main {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 56px);
+  background: #f8f5ee;
+}
+.viewer-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #aabac4;
+  text-align: center;
+}
+.viewer-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+@media (max-width: 960px) {
+  .viewer-topbar { height: auto; min-height: 52px; flex-wrap: wrap; padding: 8px 12px; gap: 7px 9px; }
+  .viewer-title { flex-basis: 55%; font-size: 0.9rem; }
+  .viewer-hint { display: none; }
+  .viewer-main { height: calc(100vh - 78px); }
+}
