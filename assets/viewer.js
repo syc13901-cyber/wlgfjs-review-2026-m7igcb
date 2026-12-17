@@ -5,6 +5,13 @@
   var main = document.getElementById('viewerMain');
   var titleEl = document.getElementById('viewerTitle');
   var loading = document.getElementById('viewerLoading');
+  var backLink = document.querySelector('.viewer-back');
+  var dateParam = params.get('date');
+
+  if (backLink && dateParam && window.DailyWidget && window.DailyWidget.schedule &&
+      window.DailyWidget.schedule.days.some(function (d) { return d.date === dateParam; })) {
+    backLink.href = './?date=' + encodeURIComponent(dateParam);
+  }
 
   if (!main) return;
 

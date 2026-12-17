@@ -109,6 +109,62 @@ button { font: inherit; }
   white-space: nowrap;
 }
 
+.day-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, 0.88);
+  box-shadow: 0 5px 18px rgba(35, 30, 22, 0.04);
+}
+.day-step {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  color: #36505f;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  text-decoration: none;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.day-step:hover { border-color: #e2d5c0; background: #f4eddf; }
+.day-step.is-disabled { color: #b2a694; opacity: 0.62; }
+.day-select-label { margin-left: 3px; color: var(--muted); font-size: 0.72rem; white-space: nowrap; }
+.day-select {
+  flex: 1 1 300px;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 7px 9px;
+  color: #203642;
+  border: 1px solid #dacdbb;
+  border-radius: 9px;
+  background: #fffdf8;
+  font: inherit;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.day-select:focus-visible { outline: 2px solid #88b4c8; outline-offset: 1px; }
+.day-today-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  color: #7e3d22;
+  border-radius: 9px;
+  background: #f5e7d5;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.day-today-link:hover { background: #efdcc3; }
+
 .daily-main {
   width: min(900px, calc(100vw - 408px));
   margin-left: max(24px, calc((100vw - 1280px) / 2));
@@ -244,6 +300,7 @@ button { font: inherit; }
   font-family: var(--font-serif);
   font-size: 1.54rem;
   line-height: 1.35;
+  scroll-margin-top: 86px;
 }
 .teacher-section {
   border-left: 5px solid var(--accent);
@@ -358,6 +415,11 @@ button { font: inherit; }
   .daily-topbar-inner { flex-wrap: wrap; gap: 8px 18px; padding: 10px 16px; }
   .daily-topbar-date { display: none; }
   .daily-main { width: auto; margin: 0 16px; padding: 18px 0 100px; }
+  .day-switcher { gap: 5px; padding: 7px; }
+  .day-select { flex: 1 1 100%; order: -1; width: 100%; }
+  .day-select-label { display: none; }
+  .day-step { flex: 1; justify-content: center; }
+  .day-today-link { flex: 0 0 auto; }
   .today-hero { padding: 26px 23px 25px; border-radius: 21px; }
   .day-section { padding: 23px 19px 24px; border-radius: 18px; }
   .day-section h2 { font-size: 1.35rem; }

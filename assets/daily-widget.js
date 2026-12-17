@@ -39,6 +39,27 @@
     return pickDay(chinaDateISO(new Date()));
   }
 
+  function getActiveInfo() {
+    var requested = '';
+    try {
+      requested = new URLSearchParams(window.location.search).get('date') || '';
+    } catch (e) {}
+    if (requested) {
+      var exact = SCHEDULE.days.filter(function (x) { return x.date === requested; })[0];
+      if (exact) {
+        return {
+          day: exact,
+          mode: exact.date === chinaDateISO(new Date()) ? 'today' : 'selected',
+          iso: exact.date,
+          source: 'query'
+        };
+      }
+    }
+    var info = getToday();
+    info.source = 'today';
+    return info;
+  }
+
   function dateShort(date) {
     var p = date.split('-');
     return Number(p[1]) + '月' + Number(p[2]) + '日';
@@ -64,13 +85,15 @@
   // 今日任务：固定悬浮小窗（主页面、资料库、PDF/报告阅读器共用）
   // ------------------------------------------------------------
   var taskState = readJSON(TASK_STORE, {});
-  var todayInfo = getToday();
+  var todayInfo = getActiveInfo();
   var todayDay = todayInfo.day;
+  var isActualToday = todayDay.date === chinaDateISO(new Date());
+  var taskLabel = isActualToday ? '今日任务' : '当日任务';
 
   var taskRoot = document.createElement('aside');
   taskRoot.id = 'today-task-window';
   taskRoot.className = 'tn-window';
-  taskRoot.setAttribute('aria-label', '今日任务悬浮窗');
+  taskRoot.setAttribute('aria-label', '学习任务悬浮窗');
   var savedCollapsed = null;
   try { savedCollapsed = window.localStorage.getItem(COLLAPSE_STORE); } catch (e) {}
   if (savedCollapsed === null && window.matchMedia && window.matchMedia('(max-width: 720px)').matches) {
@@ -92,14 +115,14 @@
     '<div class="tn-head">' +
       '<div class="tn-head-icon" aria-hidden="true">任</div>' +
       '<div class="tn-head-main">' +
-        '<div class="tn-head-title">今日任务 <span>Day ' + pad2(todayDay.day) + ' · ' + dateShort(todayDay.date) + '</span></div>' +
+        '<div class="tn-head-title">' + taskLabel + ' <span>Day ' + pad2(todayDay.day) + ' · ' + dateShort(todayDay.date) + '</span></div>' +
       '</div>' +
       '<span class="tn-head-count" data-tn-count></span>' +
-      '<button type="button" class="tn-toggle" data-tn-toggle aria-label="收起今日任务" title="收起/展开今日任务">−</button>' +
+      '<button type="button" class="tn-toggle" data-tn-toggle aria-label="收起学习任务" title="收起/展开学习任务">−</button>' +
     '</div>' +
     '<div class="tn-body">' +
       '<div class="tn-progress-row">' +
-        '<div class="tn-progress" role="progressbar" aria-label="今日任务完成进度" aria-valuemin="0" aria-valuemax="' + todayDay.tasks.length + '"><span data-tn-bar></span></div>' +
+        '<div class="tn-progress" role="progressbar" aria-label="学习任务完成进度" aria-valuemin="0" aria-valuemax="' + todayDay.tasks.length + '"><span data-tn-bar></span></div>' +
         '<span class="tn-progress-text" data-tn-progress></span>' +
       '</div>' +
       '<ul class="tn-task-list">' + taskHTML + '</ul>' +
@@ -158,7 +181,7 @@
   function applyTaskCollapse() {
     var collapsed = taskRoot.classList.contains('is-collapsed');
     tnToggle.textContent = collapsed ? '+' : '−';
-    tnToggle.setAttribute('aria-label', collapsed ? '展开今日任务' : '收起今日任务');
+    tnToggle.setAttribute('aria-label', collapsed ? '展开学习任务' : '收起学习任务');
   }
 
   tnToggle.addEventListener('click', function () {
@@ -190,7 +213,7 @@
         '<div class="ds-head-icon" aria-hidden="true">DS</div>' +
         '<div class="ds-head-text">' +
           '<div class="ds-head-title">DeepSeek 助教</div>' +
-          '<div class="ds-head-sub">今日 <span>Day ' + pad2(todayDay.day) + '</span> · ' + escapeHTML(todayDay.title) + '</div>' +
+          '<div class="ds-head-sub">当前 <span>Day ' + pad2(todayDay.day) + '</span> · ' + escapeHTML(todayDay.title) + '</div>' +
         '</div>' +
         '<button type="button" class="ds-icon" id="ds-key-btn" title="设置或更换 API Key" aria-label="设置或更换 API Key">Key</button>' +
         '<button type="button" class="ds-icon" id="ds-clear-btn" title="清空对话" aria-label="清空对话">↺</button>' +
@@ -261,7 +284,7 @@
 
   function welcomeMessage() {
     var day = todayInfo.day;
-    var text = '你好，我是 DeepSeek 助教。今天是 Day ' + pad2(day.day) + '「' + day.title + '」。可以让我解释出题老师总结里的概念、抽问你、或者一起推演一道题。';
+    var text = '你好，我是 DeepSeek 助教。当前学习计划是 Day ' + pad2(day.day) + '「' + day.title + '」。可以让我解释出题老师总结里的概念、抽问你、或者一起推演一道题。';
     addMessage('assistant', text);
   }
 
@@ -383,7 +406,7 @@
   var systemPrompt = '你是我的「网络攻防技术」期末复习助教，按顶流 985 的 90+ 标准帮我。' +
     '请用中文、分点、术语准确；先回答问题，再给可能的考试问法和易错点。' +
     '如果涉及代码或计算，请写出关键步骤和结果，不要只给结论。' +
-    '下面的今日学习上下文只是参考资料，可能有 OCR/摘录错误；不确定时明确说不确定并给出判断依据。\n\n' + contextText();
+    '下面的当前学习上下文只是参考资料，可能有 OCR/摘录错误；不确定时明确说不确定并给出判断依据。\n\n' + contextText();
 
   function trimHistory() {
     if (dsHistory.length > 24) dsHistory = dsHistory.slice(-24);
@@ -482,6 +505,7 @@
     dateISO: chinaDateISO,
     pickDay: pickDay,
     getToday: getToday,
+    getActiveInfo: getActiveInfo,
     pad2: pad2
   };
 })();
