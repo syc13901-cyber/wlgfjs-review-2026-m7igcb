@@ -37,6 +37,8 @@
   document.title = 'Day ' + pad2(day.day) + ' · ' + day.title + ' | 每日学习';
   var topbarDate = document.getElementById('topbarDate');
   if (topbarDate) topbarDate.textContent = part.y + '.' + pad2(part.m) + '.' + pad2(part.d) + ' · ' + day.weekday;
+  var navMoim = document.getElementById('navMoim');
+  if (navMoim) navMoim.href = 'moim.html?date=' + encodeURIComponent(day.date);
 
   var note = '';
   if (info.source === 'query' && !isActualToday) {

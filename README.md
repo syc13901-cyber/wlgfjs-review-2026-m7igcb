@@ -6,6 +6,7 @@
 ## 页面
 - `index.html`：默认显示当天，也可用顶部「学习日期」下拉、前一天/后一天或「回到今天」切换任意一天（出题老师总结 → 需要看的 PPT → 需要看的实验报告 → 今日验收）；日期保存在 URL 的 `?date=YYYY-MM-DD`，任务进度按日期分开保存。
 - `library.html`：完整资料库（只保留 20 天总日程表；83 道实验报告原题、课件与旧版资料等）。总日程表的日期链接会进入对应的每日学习计划。
+- `moim.html`：新资料「moim 网络攻防复习提纲」专题（57 页 / 8 章）：老师标注重点表、逐章结构化小抄、原文页码直达；原 PDF 在 `files/moim/moim-network-attack-review.pdf`，阅读地址为 `viewer.html?moim=1&page=N`，也支持高光、笔记本和批注。
 - `viewer.html`：PDF 用 PDF.js 读（文字层可选择），实验报告在阅读器内联；同样带今日任务悬浮窗。
 - 所有页面共享：右上角今日任务悬浮窗（进度保存在本机浏览器）、右下角 DeepSeek 助教悬浮球、左下角笔记本。
 
@@ -28,5 +29,5 @@
 - 对应 LICENSE 文件也在 `assets/vendor/` 下。
 
 ## 更新站点
-- 源文件与构建脚本在工作区的 `90+备考/`、`_build/build_study_site.py`、`_build/build_daily_site.py`。
-- 修改后重新生成 `library.html`、`data/schedule.js`、`reports/`、`index.html`、`viewer.html`，再 commit + push 即可。
+- 源文件与构建脚本在工作区的 `90+备考/`、`_build/build_study_site.py`、`_build/build_daily_site.py`、`_build/build_moim_page.py`。
+- 修改后重新生成 `library.html`、`data/schedule.js`、`reports/`、`index.html`、`viewer.html`、`moim.html`，再 commit + push 即可。

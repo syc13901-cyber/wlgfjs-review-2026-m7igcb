@@ -37,10 +37,18 @@
   var pdfId = params.get('pdf');
   var oldId = params.get('old');
   var reportId = params.get('report');
+  var moimId = params.get('moim');
   var initialPage = Math.max(1, Math.trunc(Number(params.get('page') || 1)) || 1);
   var reportMeta = schedule && schedule.reportMeta ? schedule.reportMeta : {};
 
-  if (pdfId && /^p\d{2}$/.test(pdfId) && schedule && schedule.pptMeta && schedule.pptMeta[pdfId]) {
+  if (moimId === '1') {
+    openPdf({
+      file: 'files/moim/moim-network-attack-review.pdf',
+      baseTitle: 'moim 网络攻防复习提纲（新资料）',
+      id: 'moim',
+      kind: 'moim'
+    });
+  } else if (pdfId && /^p\d{2}$/.test(pdfId) && schedule && schedule.pptMeta && schedule.pptMeta[pdfId]) {
     openPdf({
       file: 'files/pdf/' + pdfId + '.pdf',
       baseTitle: 'PPT ' + pdfId.slice(1) + ' · ' + schedule.pptMeta[pdfId].title,
@@ -287,8 +295,11 @@
       state.textLayerEl.setAttribute('data-note-source', 'pdf');
       state.textLayerEl.setAttribute('data-note-key', spec.id + '-' + num);
       state.textLayerEl.setAttribute('data-note-title', state.baseTitle + ' · P' + num);
-      state.textLayerEl.setAttribute('data-note-url', 'viewer.html?' + (spec.kind === 'old' ? 'old=' : 'pdf=') +
-        encodeURIComponent(spec.id) + '&page=' + num + (activeDate ? '&date=' + encodeURIComponent(activeDate) : ''));
+      var noteBase = spec.kind === 'moim'
+        ? 'moim=1'
+        : (spec.kind === 'old' ? 'old=' : 'pdf=') + encodeURIComponent(spec.id);
+      state.textLayerEl.setAttribute('data-note-url', 'viewer.html?' + noteBase +
+        '&page=' + num + (activeDate ? '&date=' + encodeURIComponent(activeDate) : ''));
       state.textLayerEl.setAttribute('data-note-page', String(num));
       updateTitle();
       rememberUrlPage();
