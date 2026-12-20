@@ -80,7 +80,7 @@
   async function openReport(reportId, baseTitle) {
     document.body.classList.add('report-mode');
     var hint = document.querySelector('.viewer-hint');
-    if (hint) hint.textContent = '选中文字可高光记入笔记本';
+    if (hint) hint.textContent = '选中文字可高光或加入笔记本';
     setTitle(baseTitle);
     await loadReportStyles();
     try {
@@ -127,7 +127,7 @@
 
     document.body.classList.add('pdf-mode');
     if (toolbar) toolbar.hidden = false;
-    if (pdfHint) pdfHint.textContent = '选中文字可高光记入笔记本';
+    if (pdfHint) pdfHint.textContent = '选中文字可高光或加入笔记本';
 
     var pdfjsLib;
     try {

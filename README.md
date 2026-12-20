@@ -9,14 +9,16 @@
 - `viewer.html`：PDF 用 PDF.js 读（文字层可选择），实验报告在阅读器内联；同样带今日任务悬浮窗。
 - 所有页面共享：右上角今日任务悬浮窗（进度保存在本机浏览器）、右下角 DeepSeek 助教悬浮球、左下角笔记本。
 
-## 高光与笔记本
-- 在出题老师总结、实验报告、PDF 文字层、DeepSeek 助教回复中选中文字，会出现「☑ 高光并记入笔记本」按钮；点击后用高光标记并保存原文。
-- 笔记条目存在本机浏览器 localStorage（`wlgfjs:notebook:v1`），按来源/日期标注，可回看原文、随时删除；PDF 高光随页码/缩放重新渲染后仍会恢复。
-- 需要 Chrome 等支持 CSS Custom Highlight API 的浏览器。笔记本里保留出处链接；chat 摘录不保留对话历史，只保留摘录本身和当天页面链接。
+## 高光与笔记本（互相独立）
+- 在出题老师总结、实验报告、PDF 文字层、DeepSeek 助教回复中选中文字，会出现两个独立按钮：**高光** 与 **加入笔记本**。可以只高光、只记入笔记本，或两个都点。
+- 高光存在 `wlgfjs:highlights:v1`，只负责在原文上标记；笔记本存在 `wlgfjs:notebook:v1`，只负责收集摘录。删掉其中一个不会影响另一个。
+- 左下角「笔记本」面板分「笔记本」「高光」两个 tab，均可查看来源、回看原文或删除；PDF 高光在翻页/缩放后仍恢复。旧版合并数据首次加载时会迁移进两个列表。
+- 需要 Chrome 等支持 CSS Custom Highlight API 的浏览器。
 
 ## DeepSeek 助教
 首次点击右下角悬浮球时，填入自己的 DeepSeek API Key。Key 仅存放在当前浏览器的 localStorage，并由浏览器直接发送给 `https://api.deepseek.com/chat/completions`，不会写入站点或仓库。可以在对话面板里清除已保存的 Key。
-回复按 Markdown 渲染（标题、列表、粗体、引用、表格、代码块；代码块可复制），HTML 先经 DOMPurify 消毒；回复中的文字也可选中高光记入笔记本。
+回复按 Markdown 渲染（标题、列表、粗体、引用、表格、代码块；代码块可复制），HTML 先经 DOMPurify 消毒；回复中的文字可选中，分别高光或加入笔记本。
+和助教的聊天记录按学习日期保存在本机浏览器 localStorage（`wlgfjs:deepseek-chatlog:v1`），刷新/再次打开同一日期会恢复，并作为后续提问的上下文；清空当前日期对话会同时移除该日期的聊天高光，但不影响笔记本摘录。
 
 ## 浏览器端第三方库
 - `assets/vendor/marked.umd.js` (marked 18.4.2) + `assets/vendor/purify.min.js` (DOMPurify 3.5.1)：仅用于渲染/消毒 DeepSeek 的 Markdown 回复。

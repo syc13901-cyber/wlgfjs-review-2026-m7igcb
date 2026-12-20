@@ -1,4 +1,5 @@
 /* Highlighter + notebook UI, shared by all pages. */
+[hidden] { display: none !important; }
 ::highlight(study-notes) {
   background-color: rgba(255, 211, 77, 0.58);
 }
@@ -98,20 +99,51 @@
   line-height: 1;
 }
 .nb-close:hover { background: rgba(255, 255, 255, 0.17); }
-.nb-summary {
+.nb-tabs {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
   flex: 0 0 auto;
-  padding: 9px 20px;
-  color: #706f68;
+  gap: 0;
+  padding: 0 14px;
   border-bottom: 1px solid #e8ddca;
   background: #fffdf8;
-  font-size: 0.73rem;
 }
-.nb-summary strong { color: #9d4c2f; font-family: var(--font-mono, monospace); }
-.nb-summary-hint { color: #998e7e; }
+.nb-tab {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px 8px;
+  color: #7f8888;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.81rem;
+  font-weight: 700;
+}
+.nb-tab:hover { color: #1b3845; }
+.nb-tab.is-active { color: #1b3845; border-bottom-color: #c15c34; }
+.nb-tab-count {
+  padding: 1px 6px;
+  color: #776b59;
+  border-radius: 999px;
+  background: #efe6d7;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.64rem;
+  font-weight: 500;
+}
+.nb-tab.is-active .nb-tab-count { color: #6f3a1e; background: #f6d9b7; }
+.nb-tab-hint {
+  flex: 0 0 auto;
+  padding: 8px 20px;
+  color: #897d6b;
+  border-bottom: 1px solid #e8ddca;
+  background: #f7f1e5;
+  font-size: 0.67rem;
+  line-height: 1.55;
+}
 .nb-list { flex: 1; min-height: 0; overflow-y: auto; padding: 13px 13px 25px; }
 .nb-empty { padding: 40px 24px; color: #67757d; text-align: center; font-size: 0.8rem; line-height: 1.8; }
 .nb-empty-mark { display: grid; place-items: center; width: 50px; height: 50px; margin: 0 auto 9px; color: #9a642a; border-radius: 50%; background: #f5e8d3; font-size: 1.35rem; }
@@ -132,6 +164,8 @@
 .nb-badge-summary { color: #82540c; background: #f8eccf; }
 .nb-badge-chat { color: #354c9a; background: #e8edfa; }
 .nb-item-date { color: #8d8e87; font-family: var(--font-mono, monospace); font-size: 0.64rem; }
+.nb-hl-label { padding: 1px 5px; color: #866000; border-radius: 4px; background: #fff0bf; font-size: 0.59rem; font-weight: 700; }
+.nb-highlight-item .nb-quote { border-left-color: #daa928; background: #fff6d4; }
 .nb-del { margin-left: auto; padding: 0 3px; color: #a19d94; border: 0; background: transparent; cursor: pointer; font-size: 17px; line-height: 1; }
 .nb-del:hover { color: #a53d2d; }
 .nb-quote {
@@ -163,6 +197,8 @@
   background: #172a35;
   box-shadow: 0 12px 30px rgba(13, 29, 39, 0.33);
 }
+.nb-bubble-label { padding: 2px 6px 3px; color: #aebdc5; font-size: 0.61rem; letter-spacing: 0.03em; }
+.nb-bubble-actions { display: flex; gap: 4px; }
 .nb-mark-button {
   display: inline-flex;
   align-items: center;
@@ -179,6 +215,8 @@
   white-space: nowrap;
 }
 .nb-mark-button:hover { background: rgba(255, 255, 255, 0.12); }
+.nb-notebook-button { color: #2b2118; background: #f4bf7c; }
+.nb-notebook-button:hover { background: #ffd396; color: #2b2118; }
 .nb-toast {
   position: fixed;
   left: 50%;
@@ -202,7 +240,8 @@
 @media (max-width: 960px) {
   .nb-fab { left: 14px; bottom: 14px; height: 44px; padding-right: 9px; font-size: 0.72rem; }
   .nb-panel { top: 8px; left: 8px; bottom: 8px; width: calc(100vw - 16px); border-radius: 17px; }
-  .nb-summary { padding: 8px 15px; }
+  .nb-tabs { padding: 0 8px; }
+  .nb-tab-hint { padding: 7px 15px; }
   .nb-list { padding: 10px 10px 20px; }
   .nb-selection-bubble { max-width: calc(100vw - 16px); }
   .nb-toast { bottom: 148px; max-width: calc(100vw - 32px); text-align: center; }

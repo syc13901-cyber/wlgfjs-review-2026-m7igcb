@@ -7,6 +7,7 @@
   var TASK_STORE = 'wlgfjs:task-progress:v1';
   var COLLAPSE_STORE = 'wlgfjs:task-window-collapsed:v1';
   var KEY_STORE = 'wlgfjs:deepseek-api-key:v1';
+  var CHAT_STORE = 'wlgfjs:deepseek-chatlog:v1';
   var DS_ENDPOINT = 'https://api.deepseek.com/chat/completions';
   var dateFormatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'
@@ -216,7 +217,7 @@
           '<div class="ds-head-sub">当前 <span>Day ' + pad2(todayDay.day) + '</span> · ' + escapeHTML(todayDay.title) + '</div>' +
         '</div>' +
         '<button type="button" class="ds-icon" id="ds-key-btn" title="设置或更换 API Key" aria-label="设置或更换 API Key">Key</button>' +
-        '<button type="button" class="ds-icon" id="ds-clear-btn" title="清空对话" aria-label="清空对话">↺</button>' +
+        '<button type="button" class="ds-icon" id="ds-clear-btn" title="清空当前日期聊天记录" aria-label="清空当前日期聊天记录">↺</button>' +
         '<button type="button" class="ds-icon" id="ds-close-btn" title="关闭对话" aria-label="关闭 DeepSeek 对话">×</button>' +
       '</header>' +
       '<div class="ds-messages" id="ds-messages" aria-live="polite"></div>' +
@@ -260,9 +261,7 @@
 
   var dsHistory = [];
   var dsSending = false;
-  var dsHasOpened = false;
   var autoCollapsedForChat = false;
-  var chatMessageSeq = 0;
 
   function getKey() {
     try { return window.localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; }
@@ -271,6 +270,44 @@
   function setKey(k) {
     try {
       if (k) window.localStorage.setItem(KEY_STORE, k); else window.localStorage.removeItem(KEY_STORE);
+    } catch (e) {}
+  }
+
+  function readChatLog() {
+    try {
+      var raw = window.localStorage.getItem(CHAT_STORE);
+      var parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch (e) { return {}; }
+  }
+
+  function newChatMessageId() {
+    return 'chat-' + todayDay.date + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  }
+
+  function getStoredConversation() {
+    var log = readChatLog();
+    var arr = log[todayDay.date];
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (m) {
+      return m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim();
+    }).map(function (m) {
+      return {
+        id: m.id || newChatMessageId(),
+        role: m.role,
+        content: m.content,
+        createdAt: m.createdAt || new Date().toISOString()
+      };
+    });
+  }
+
+  function saveConversation() {
+    try {
+      var log = readChatLog();
+      log[todayDay.date] = dsHistory.map(function (m) {
+        return { id: m.id, role: m.role, content: m.content, createdAt: m.createdAt };
+      });
+      window.localStorage.setItem(CHAT_STORE, JSON.stringify(log));
     } catch (e) {}
   }
 
@@ -347,7 +384,7 @@
     });
   }
 
-  function addMessage(role, text, extraClass) {
+  function addMessage(role, text, extraClass, messageId) {
     var el = document.createElement('div');
     el.className = 'ds-msg ' + role + (extraClass ? ' ' + extraClass : '');
     var isAssistant = role === 'assistant' && !extraClass;
@@ -364,9 +401,9 @@
         el.textContent = text;
       }
       el.setAttribute('data-note-source', 'chat');
-      el.setAttribute('data-note-key', 'chat-' + todayDay.date + '-' + (++chatMessageSeq));
+      el.setAttribute('data-note-key', messageId || newChatMessageId());
       el.setAttribute('data-note-title', 'DeepSeek 助教 · Day ' + pad2(todayDay.day) + ' · ' + todayDay.title);
-      el.setAttribute('data-note-url', window.location.pathname + window.location.search);
+      el.setAttribute('data-note-url', './?date=' + todayDay.date);
     } else {
       el.textContent = text;
     }
@@ -377,8 +414,8 @@
 
   function welcomeMessage() {
     var day = todayInfo.day;
-    var text = '你好，我是 DeepSeek 助教。当前学习计划是 Day ' + pad2(day.day) + '「' + day.title + '」。可以让我解释出题老师总结里的概念、抽问你、或者一起推演一道题。选中我的回复文字，也可以高光并记入笔记本。';
-    addMessage('assistant', text);
+    var text = '你好，我是 DeepSeek 助教。当前学习计划是 Day ' + pad2(day.day) + '「' + day.title + '」。可以让我解释出题老师总结里的概念、抽问你、或者一起推演一道题。对话记录保存在本机浏览器；选中我的回复文字，也可以单独高光或加入笔记本。';
+    addMessage('assistant', text, '', 'chat-welcome-' + day.date);
   }
 
   function refreshKeyUI(showSetup) {
@@ -412,10 +449,6 @@
     dsPanel.hidden = false;
     document.body.classList.add('chat-open');
     dsBall.setAttribute('aria-expanded', 'true');
-    if (!dsHasOpened) {
-      welcomeMessage();
-      dsHasOpened = true;
-    }
     refreshKeyUI(false);
     dsStatus.textContent = '';
     dsStatus.classList.remove('error');
@@ -470,10 +503,18 @@
 
   dsClearBtn.addEventListener('click', function () {
     if (dsSending) return;
+    if (!window.confirm('清空当前日期与 DeepSeek 助教的聊天记录？该日期的聊天高光也会移除；笔记本摘录不受影响。')) return;
     dsHistory = [];
+    var log = readChatLog();
+    delete log[todayDay.date];
+    try { window.localStorage.setItem(CHAT_STORE, JSON.stringify(log)); } catch (e) {}
     dsMessages.innerHTML = '';
     welcomeMessage();
-    if (window.StudyTools && window.StudyTools.rebuildHighlights) window.StudyTools.rebuildHighlights();
+    if (window.StudyTools) {
+      if (window.StudyTools.removeChatHighlights) window.StudyTools.removeChatHighlights(todayDay.date);
+      if (window.StudyTools.rebuildHighlights) window.StudyTools.rebuildHighlights();
+      if (window.StudyTools.hideBubble) window.StudyTools.hideBubble();
+    }
     dsStatus.textContent = '';
     dsStatus.classList.remove('error');
   });
@@ -503,7 +544,7 @@
     '下面的当前学习上下文只是参考资料，可能有 OCR/摘录错误；不确定时明确说不确定并给出判断依据。\n\n' + contextText();
 
   function trimHistory() {
-    if (dsHistory.length > 24) dsHistory = dsHistory.slice(-24);
+    if (dsHistory.length > 200) dsHistory = dsHistory.slice(-200);
   }
 
   function setSending(value) {
@@ -523,9 +564,11 @@
       return;
     }
     dsInput.value = '';
-    addMessage('user', text);
-    dsHistory.push({ role: 'user', content: text });
+    var userMessage = { id: newChatMessageId(), role: 'user', content: text, createdAt: new Date().toISOString() };
+    addMessage('user', text, '', userMessage.id);
+    dsHistory.push(userMessage);
     trimHistory();
+    saveConversation();
     setSending(true);
     dsStatus.textContent = 'DeepSeek 正在思考…';
     dsStatus.classList.remove('error');
@@ -541,7 +584,9 @@
       },
       body: JSON.stringify({
         model: 'deepseek-chat',
-        messages: [{ role: 'system', content: systemPrompt }].concat(dsHistory),
+        messages: [{ role: 'system', content: systemPrompt }].concat(dsHistory.slice(-24).map(function (m) {
+          return { role: m.role, content: m.content };
+        })),
         temperature: 0.3,
         max_tokens: 1600,
         stream: false
@@ -561,9 +606,11 @@
       });
     }).then(function (answer) {
       typing.remove();
-      dsHistory.push({ role: 'assistant', content: answer });
+      var assistantMessage = { id: newChatMessageId(), role: 'assistant', content: answer, createdAt: new Date().toISOString() };
+      dsHistory.push(assistantMessage);
       trimHistory();
-      addMessage('assistant', answer);
+      saveConversation();
+      addMessage('assistant', answer, '', assistantMessage.id);
       dsStatus.textContent = '';
       dsStatus.classList.remove('error');
     }).catch(function (err) {
@@ -592,6 +639,17 @@
       sendMessage();
     }
   });
+
+  function restoreConversation() {
+    dsHistory = getStoredConversation();
+    welcomeMessage();
+    dsHistory.forEach(function (m) {
+      addMessage(m.role, m.content, '', m.id);
+    });
+    saveConversation();
+    dsMessages.scrollTop = dsMessages.scrollHeight;
+  }
+  restoreConversation();
 
   // Make today's schedule available to the page scripts.
   window.DailyWidget = {
