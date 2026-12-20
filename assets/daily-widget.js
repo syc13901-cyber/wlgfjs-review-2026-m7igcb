@@ -262,6 +262,7 @@
   var dsSending = false;
   var dsHasOpened = false;
   var autoCollapsedForChat = false;
+  var chatMessageSeq = 0;
 
   function getKey() {
     try { return window.localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; }
@@ -273,10 +274,102 @@
     } catch (e) {}
   }
 
+  function renderMarkdown(source) {
+    if (!window.marked || !window.DOMPurify) return '';
+    try {
+      var raw = window.marked.parse(source, { gfm: true, breaks: true });
+      return window.DOMPurify.sanitize(raw, {
+        ALLOWED_TAGS: ['p', 'br', 'hr', 'strong', 'b', 'em', 'i', 'del', 's', 'ul', 'ol', 'li',
+          'blockquote', 'pre', 'code', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+          'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a', 'sup', 'sub', 'span'],
+        ALLOWED_ATTR: ['href', 'title', 'colspan', 'rowspan', 'start', 'align', 'class']
+      });
+    } catch (e) { return ''; }
+  }
+
+  function copyText(text, btn) {
+    function done() {
+      btn.title = '已复制';
+      btn.classList.add('copied');
+      window.setTimeout(function () {
+        btn.title = '复制代码';
+        btn.classList.remove('copied');
+      }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(); });
+    } else {
+      fallbackCopy();
+    }
+    function fallbackCopy() {
+      try {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        area.remove();
+        done();
+      } catch (e) {}
+    }
+  }
+
+  function decorateMarkdown(el) {
+    el.querySelectorAll('a[href]').forEach(function (a) {
+      var href = a.getAttribute('href') || '';
+      if (!/^(https?:|mailto:|#|\/|\.?\.?\/|viewer\.html|library\.html|index\.html)/i.test(href)) {
+        a.removeAttribute('href');
+        return;
+      }
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    });
+    el.querySelectorAll('table').forEach(function (table) {
+      var wrap = document.createElement('div');
+      wrap.className = 'ds-table-wrap';
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+    el.querySelectorAll('pre').forEach(function (pre) {
+      var wrap = document.createElement('div');
+      wrap.className = 'ds-code-wrap';
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ds-copy';
+      btn.textContent = '复制';
+      btn.title = '复制代码';
+      btn.addEventListener('click', function () { copyText(pre.innerText, btn); });
+      wrap.appendChild(btn);
+    });
+  }
+
   function addMessage(role, text, extraClass) {
     var el = document.createElement('div');
     el.className = 'ds-msg ' + role + (extraClass ? ' ' + extraClass : '');
-    el.textContent = text;
+    var isAssistant = role === 'assistant' && !extraClass;
+    if (isAssistant) {
+      var html = renderMarkdown(text);
+      if (html) {
+        el.classList.add('md-rendered');
+        var md = document.createElement('div');
+        md.className = 'ds-md';
+        md.innerHTML = html;
+        el.appendChild(md);
+        decorateMarkdown(md);
+      } else {
+        el.textContent = text;
+      }
+      el.setAttribute('data-note-source', 'chat');
+      el.setAttribute('data-note-key', 'chat-' + todayDay.date + '-' + (++chatMessageSeq));
+      el.setAttribute('data-note-title', 'DeepSeek 助教 · Day ' + pad2(todayDay.day) + ' · ' + todayDay.title);
+      el.setAttribute('data-note-url', window.location.pathname + window.location.search);
+    } else {
+      el.textContent = text;
+    }
     dsMessages.appendChild(el);
     dsMessages.scrollTop = dsMessages.scrollHeight;
     return el;
@@ -284,7 +377,7 @@
 
   function welcomeMessage() {
     var day = todayInfo.day;
-    var text = '你好，我是 DeepSeek 助教。当前学习计划是 Day ' + pad2(day.day) + '「' + day.title + '」。可以让我解释出题老师总结里的概念、抽问你、或者一起推演一道题。';
+    var text = '你好，我是 DeepSeek 助教。当前学习计划是 Day ' + pad2(day.day) + '「' + day.title + '」。可以让我解释出题老师总结里的概念、抽问你、或者一起推演一道题。选中我的回复文字，也可以高光并记入笔记本。';
     addMessage('assistant', text);
   }
 
@@ -380,6 +473,7 @@
     dsHistory = [];
     dsMessages.innerHTML = '';
     welcomeMessage();
+    if (window.StudyTools && window.StudyTools.rebuildHighlights) window.StudyTools.rebuildHighlights();
     dsStatus.textContent = '';
     dsStatus.classList.remove('error');
   });

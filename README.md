@@ -6,11 +6,22 @@
 ## 页面
 - `index.html`：默认显示当天，也可用顶部「学习日期」下拉、前一天/后一天或「回到今天」切换任意一天（出题老师总结 → 需要看的 PPT → 需要看的实验报告 → 今日验收）；日期保存在 URL 的 `?date=YYYY-MM-DD`，任务进度按日期分开保存。
 - `library.html`：完整资料库（只保留 20 天总日程表；83 道实验报告原题、课件与旧版资料等）。总日程表的日期链接会进入对应的每日学习计划。
-- `viewer.html`：PDF / 实验报告阅读器；同样带今日任务悬浮窗。
-- 所有页面共享：右上角今日任务悬浮窗（进度保存在本机浏览器）、右下角 DeepSeek 助教悬浮球。
+- `viewer.html`：PDF 用 PDF.js 读（文字层可选择），实验报告在阅读器内联；同样带今日任务悬浮窗。
+- 所有页面共享：右上角今日任务悬浮窗（进度保存在本机浏览器）、右下角 DeepSeek 助教悬浮球、左下角笔记本。
+
+## 高光与笔记本
+- 在出题老师总结、实验报告、PDF 文字层、DeepSeek 助教回复中选中文字，会出现「☑ 高光并记入笔记本」按钮；点击后用高光标记并保存原文。
+- 笔记条目存在本机浏览器 localStorage（`wlgfjs:notebook:v1`），按来源/日期标注，可回看原文、随时删除；PDF 高光随页码/缩放重新渲染后仍会恢复。
+- 需要 Chrome 等支持 CSS Custom Highlight API 的浏览器。笔记本里保留出处链接；chat 摘录不保留对话历史，只保留摘录本身和当天页面链接。
 
 ## DeepSeek 助教
 首次点击右下角悬浮球时，填入自己的 DeepSeek API Key。Key 仅存放在当前浏览器的 localStorage，并由浏览器直接发送给 `https://api.deepseek.com/chat/completions`，不会写入站点或仓库。可以在对话面板里清除已保存的 Key。
+回复按 Markdown 渲染（标题、列表、粗体、引用、表格、代码块；代码块可复制），HTML 先经 DOMPurify 消毒；回复中的文字也可选中高光记入笔记本。
+
+## 浏览器端第三方库
+- `assets/vendor/marked.umd.js` (marked 18.4.2) + `assets/vendor/purify.min.js` (DOMPurify 3.5.1)：仅用于渲染/消毒 DeepSeek 的 Markdown 回复。
+- `assets/vendor/pdfjs/` (PDF.js 6.5.438)：PDF 页面、文字层和可选辅助文件（cmaps / standard_fonts / wasm / iccs）。
+- 对应 LICENSE 文件也在 `assets/vendor/` 下。
 
 ## 更新站点
 - 源文件与构建脚本在工作区的 `90+备考/`、`_build/build_study_site.py`、`_build/build_daily_site.py`。

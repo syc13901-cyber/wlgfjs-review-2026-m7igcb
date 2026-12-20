@@ -82,8 +82,8 @@
       '<section class="day-section teacher-section" aria-labelledby="teacherTitle">' +
         '<div class="section-eyebrow"><span class="section-index">01</span> 先看这个</div>' +
         '<h2 id="teacherTitle">出题老师总结</h2>' +
-        '<p class="teacher-intro">先看总结，再去点下面的 PPT 和实验报告。</p>' +
-        '<div class="rich">' + day.summary_html + '</div>' +
+        '<p class="teacher-intro">先看总结，再去点下面的 PPT 和实验报告。选中值得记的内容，可高光并加入笔记本。</p>' +
+        '<div class="rich" id="teacherBody" data-note-source="summary" data-note-key="' + day.date + '" data-note-title="' + esc('出题老师总结 · Day ' + pad2(day.day) + ' · ' + day.title) + '" data-note-url="./?date=' + day.date + '#teacherTitle">' + day.summary_html + '</div>' +
       '</section>' +
 
       '<section class="day-section materials-section" aria-labelledby="pptTitle">' +
@@ -96,7 +96,7 @@
       '<section class="day-section materials-section" aria-labelledby="reportTitle">' +
         '<div class="section-eyebrow"><span class="section-index">03</span> 实验报告</div>' +
         '<h2 id="reportTitle">需要看的实验报告</h2>' +
-        '<p class="materials-hint">点“报告原文”在新标签打开带任务栏的阅读器；题号链接回到资料库原题。</p>' +
+        '<p class="materials-hint">点“报告原文”在新标签打开带任务栏的阅读器；在报告中选中文字可高光记入笔记本。</p>' +
         '<div class="rich">' + day.report_html + '</div>' +
       '</section>' +
 
@@ -112,6 +112,10 @@
       a.href = url.pathname + url.search + url.hash;
     } catch (e) {}
   });
+
+  if (window.StudyTools && window.StudyTools.applyStoredHighlights) {
+    window.StudyTools.applyStoredHighlights();
+  }
 
   var daySelect = document.getElementById('daySelect');
   if (daySelect) {

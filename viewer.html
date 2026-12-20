@@ -7,6 +7,7 @@
   <title>文件阅读 · 网络攻防技术</title>
   <link rel="stylesheet" href="assets/daily-widget.css">
   <link rel="stylesheet" href="assets/viewer.css">
+  <link rel="stylesheet" href="assets/study-tools.css">
 </head>
 <body class="viewer-page">
   <header class="viewer-topbar">
@@ -14,11 +15,25 @@
     <div class="viewer-title" id="viewerTitle">正在载入…</div>
     <span class="viewer-hint">今日任务在悬浮窗</span>
   </header>
+  <div class="pdf-toolbar" id="pdfToolbar" hidden aria-label="PDF 阅读工具栏">
+    <button type="button" id="pdfPrev" class="pdf-tool-btn" title="上一页">‹ 上一页</button>
+    <label class="pdf-page-field">第 <input type="number" id="pdfPageInput" value="1" min="1" inputmode="numeric" aria-label="页码"> / <span id="pdfPageCount">…</span> 页</label>
+    <button type="button" id="pdfNext" class="pdf-tool-btn" title="下一页">下一页 ›</button>
+    <span class="pdf-tool-pipe" aria-hidden="true"></span>
+    <button type="button" id="pdfZoomOut" class="pdf-tool-btn pdf-icon-btn" title="缩小" aria-label="缩小">−</button>
+    <span id="pdfZoomLabel" class="pdf-zoom-label">100%</span>
+    <button type="button" id="pdfZoomIn" class="pdf-tool-btn pdf-icon-btn" title="放大" aria-label="放大">+</button>
+    <button type="button" id="pdfFit" class="pdf-tool-btn" title="页面宽度适应窗口">适合宽度</button>
+    <span id="pdfHint" class="pdf-tool-hint">选中文字可高光记入笔记本</span>
+  </div>
   <main class="viewer-main" id="viewerMain">
     <div class="viewer-loading" id="viewerLoading">正在载入文件…</div>
   </main>
+  <script src="assets/vendor/marked.umd.js"></script>
+  <script src="assets/vendor/purify.min.js"></script>
   <script src="data/schedule.js"></script>
   <script src="assets/daily-widget.js"></script>
+  <script src="assets/study-tools.js"></script>
   <script src="assets/viewer.js"></script>
 </body>
 </html>
