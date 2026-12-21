@@ -1,0 +1,159 @@
+/* 读源码任务 · 关键行指南 */
+.daily-nav a[aria-current="page"] { color: #7c3b20; background: #f1e2cd; font-weight: 700; }
+
+.source-main { padding-top: 28px; }
+.source-hero .today-day { text-transform: none; letter-spacing: 0.04em; }
+.source-lead { max-width: 76ch; margin: 15px 0 0; color: #d2e0e6; font-size: 0.93rem; line-height: 1.8; }
+.source-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.source-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  color: #e7f0f4;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.source-btn:hover { background: rgba(255, 255, 255, 0.17); color: #fff; }
+.source-btn-primary { color: #2b2119; border-color: #f3c280; background: #f3c280; }
+.source-btn-primary:hover { background: #ffd69c; color: #2b2119; }
+.source-btn-ghost { color: #d5e0e6; background: transparent; }
+.source-hero .today-note { max-width: 82ch; line-height: 1.75; }
+
+.source-toc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.source-toc-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  color: #2d4350;
+  border: 1px solid #e8ddcc;
+  border-radius: 11px;
+  background: #fbf8f1;
+  text-decoration: none;
+}
+.source-toc-item:hover { border-color: #d5bf9e; background: #f6ecdc; color: var(--accent-dark); }
+.source-toc-date {
+  flex: 0 0 auto;
+  width: 73px;
+  color: #8d6b47;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.source-toc-main { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.source-toc-main strong { font-size: 0.8rem; }
+.source-toc-main small { overflow: hidden; color: #7b8688; font-size: 0.67rem; text-overflow: ellipsis; white-space: nowrap; }
+
+.source-group { scroll-margin-top: 80px; }
+.source-group-head { display: flex; align-items: flex-start; gap: 13px; }
+.source-date {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 92px;
+  padding: 8px 9px;
+  color: #fff8ed;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #c15e3b, #923427);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.source-eyebrow { margin-bottom: 2px; color: #8b6d4d; font-family: var(--font-mono); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
+.source-group h2 { margin: 0; font-size: 1.38rem; line-height: 1.45; }
+.source-group-lead { margin: 12px 0 0 0; color: #566873; font-size: 0.87rem; line-height: 1.8; }
+
+.source-file { margin-top: 17px; padding: 15px 0 0; border-top: 1px dashed #e5dac8; }
+.source-file:first-of-type { margin-top: 20px; }
+.source-file-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 10px; }
+.source-file-head h3 { margin: 0; font-family: var(--font-serif); font-size: 1.06rem; line-height: 1.5; }
+.source-file-head h3 a { color: #214b60; text-decoration: underline; text-decoration-color: #cdb893; text-underline-offset: 3px; }
+.source-file-head h3 a:hover { color: #a1452e; }
+.source-file-sub { color: #8c8376; font-size: 0.74rem; }
+.source-file-lead { margin: 5px 0 0; color: #5d7079; font-size: 0.8rem; line-height: 1.75; }
+.source-lines { margin: 10px 0 0; padding: 0; list-style: none; }
+.source-lines li { position: relative; margin: 0; padding: 7px 0 7px 2px; color: #394b55; font-size: 0.85rem; line-height: 1.8; }
+.source-lines li + li { border-top: 1px solid #f0e8db; }
+.source-line {
+  display: inline-block;
+  min-width: 72px;
+  margin-right: 5px;
+  padding: 1px 5px;
+  color: #7d4a25;
+  border: 1px solid #ead7bc;
+  border-radius: 5px;
+  background: #fff6e8;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  line-height: 1.5;
+  text-decoration: none;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.source-line:hover { border-color: #c98f57; background: #faebd4; }
+.source-lines strong { color: #263e4c; }
+.source-lines code, .source-take code, .source-exam code, .source-group-lead code, .source-file-lead code, .source-final code {
+  padding: 1px 5px;
+  color: #43525a;
+  border-radius: 4px;
+  background: #f1ece1;
+  font-family: var(--font-mono);
+  font-size: 0.91em;
+  overflow-wrap: anywhere;
+}
+.source-take {
+  margin-top: 10px;
+  padding: 8px 11px;
+  color: #465c65;
+  border-left: 3px solid #a3b7c0;
+  border-radius: 0 8px 8px 0;
+  background: #f4f8f7;
+  font-size: 0.8rem;
+  line-height: 1.75;
+}
+.source-exam {
+  margin-top: 15px;
+  padding: 10px 13px;
+  color: #624c33;
+  border-left: 3px solid #d49a57;
+  border-radius: 0 9px 9px 0;
+  background: #faf2e4;
+  font-size: 0.83rem;
+  line-height: 1.8;
+}
+.source-day-link { margin-top: 11px; text-align: right; font-size: 0.73rem; }
+.source-day-link a { color: #4e6c80; text-decoration: underline; text-underline-offset: 3px; }
+.source-day-link a:hover { color: #9a432a; }
+
+.source-section-note { margin: -5px 0 4px; color: var(--muted); font-size: 0.82rem; line-height: 1.75; }
+.source-extra { margin-top: 24px !important; }
+.source-extra-wrap { padding-top: 28px; }
+.source-extra-wrap > h2 { font-size: 1.3rem; }
+.source-extra .source-date { min-width: 62px; background: #526d77; }
+
+.source-final h2 { font-size: 1.25rem; }
+.source-final ol { margin: 0.55em 0; padding-left: 1.4em; }
+.source-final li { margin: 0.4em 0; }
+.source-final-note { margin: 12px 0 0; color: #6f7c80; font-size: 0.76rem; line-height: 1.8; overflow-wrap: anywhere; }
+
+@media (max-width: 960px) {
+  .source-toc { grid-template-columns: 1fr; }
+  .source-group h2 { font-size: 1.2rem; }
+  .source-date { min-width: 76px; font-size: 0.61rem; padding: 7px 6px; }
+  .source-lines li { font-size: 0.8rem; }
+  .source-line { min-width: 66px; margin-right: 4px; }
+  .source-extra-wrap { padding-top: 22px; }
+}
+@media print {
+  .source-actions, .source-toc-section, .source-day-link { display: none !important; }
+  .source-group { break-inside: avoid; }
+}

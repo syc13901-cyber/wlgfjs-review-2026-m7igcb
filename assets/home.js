@@ -39,6 +39,8 @@
   if (topbarDate) topbarDate.textContent = part.y + '.' + pad2(part.m) + '.' + pad2(part.d) + ' · ' + day.weekday;
   var navMoim = document.getElementById('navMoim');
   if (navMoim) navMoim.href = 'moim.html?date=' + encodeURIComponent(day.date);
+  var navSourceReading = document.getElementById('navSourceReading');
+  if (navSourceReading) navSourceReading.href = 'source-reading.html?date=' + encodeURIComponent(day.date);
 
   var note = '';
   if (info.source === 'query' && !isActualToday) {
@@ -112,6 +114,13 @@
       var url = new URL(a.getAttribute('href'), window.location.href);
       url.searchParams.set('date', day.date);
       a.href = url.pathname + url.search + url.hash;
+    } catch (e) {}
+  });
+  document.querySelectorAll('a[href^="source-reading.html"]').forEach(function (a) {
+    try {
+      var url = new URL(a.getAttribute('href'), window.location.href);
+      url.searchParams.set('date', day.date);
+      a.setAttribute('href', 'source-reading.html?' + url.searchParams.toString() + url.hash);
     } catch (e) {}
   });
 

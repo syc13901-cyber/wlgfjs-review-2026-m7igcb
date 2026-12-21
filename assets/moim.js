@@ -18,6 +18,14 @@
       } catch (e) {}
     });
 
+    document.querySelectorAll('a[href^="source-reading.html"]').forEach(function (a) {
+      try {
+        var u = new URL(a.getAttribute('href'), window.location.href);
+        u.searchParams.set('date', date);
+        a.setAttribute('href', 'source-reading.html?' + u.searchParams.toString() + u.hash);
+      } catch (e) {}
+    });
+
     ['moimBrand', 'moimBackToPlan'].forEach(function (id) {
       var a = document.getElementById(id);
       if (!a) return;
