@@ -9,7 +9,7 @@
 - `moim.html`：新资料「moim 网络攻防复习提纲」专题（57 页 / 8 章）：老师标注重点表、逐章结构化小抄、原文页码直达；原 PDF 在 `files/moim/moim-network-attack-review.pdf`，阅读地址为 `viewer.html?moim=1&page=N`，也支持高光、笔记本和批注。
 - `source-reading.html`：读源码任务 · 逐行语法详解。按日程里的 6 个读源码任务（12/18 lab02、12/20 lab04、12/25 lab07、12/26 lab08、12/31 lab12、1/1 lab13）给出原文代码片段、逐项参数表（含义 + 为什么取这个值）和必背结论，另附 lab05 CSP、lab11 TOCTOU 相关源码。共 39 段源码、37 张语法/参数表；旧「行号速览」收在折叠区。顶部「源码关键行」进入。
 - `viewer.html`：PDF 用 PDF.js 读（文字层可选择），实验报告在阅读器内联；同样带今日任务悬浮窗。
-- 实验源代码不在本复习网站仓库里：首页顶部和资料库侧栏都有「实验源代码 ↗」入口，指向课程实验代码仓库 `https://github.com/syc13901-cyber/network-attack-and-defense`（本机在复习网站同级的 `network-attack-and-defense/`）。「读代码」专项题在资料库的「计算与代码阅读专项」；20 天日程中直接提到具体源码文件的任务（如 12/18 的 `01-S.py`/`02-F.py`、12/25 的 `exploit_L1.py`/`exploit_L2.py`、12/31 的四个 lab12 脚本）也都能点击跳到 GitHub 对应文件。
+- 实验源代码不在本复习网站仓库里：首页顶部和资料库侧栏都有「实验源代码 ↗」入口，指向课程实验代码仓库 `https://github.com/syc13901-cyber/network-attack-and-defense`。「读代码」专项题在资料库的「计算与代码阅读专项」；20 天日程中直接提到具体源码文件的任务（如 12/18 的 `01-S.py`/`02-F.py`、12/25 的 `exploit_L1.py`/`exploit_L2.py`、12/31 的四个 lab12 脚本）也都能点击跳到 GitHub 对应文件。
 - 所有页面共享：右上角今日任务悬浮窗（进度保存在本机浏览器）、右下角 DeepSeek 助教悬浮球、左下角笔记本。
 
 ## 高光与笔记本（互相独立）
@@ -31,5 +31,5 @@
 - 对应 LICENSE 文件也在 `assets/vendor/` 下。
 
 ## 更新站点
-- 源文件与构建脚本在工作区的 `90+备考/`、`_build/build_study_site.py`、`_build/build_daily_site.py`、`_build/build_moim_page.py`、`_build/build_source_reading.py`。
-- 修改后重新生成 `library.html`、`data/schedule.js`、`reports/`、`index.html`、`viewer.html`、`moim.html`、`source-reading.html`，再 commit + push 即可。
+- 源文件在工作区的 `90+备考/`、`期末复习/`、`课程PPT/`；构建与 QA 脚本已归档在 [`network-attack-and-defense/study-site-build`](https://github.com/syc13901-cyber/network-attack-and-defense/tree/main/study-site-build)。
+- 修改后重新生成 `library.html`、`data/schedule.js`、`reports/`、`index.html`、`viewer.html`、`moim.html`、`source-reading.html`，运行 `verify_*` / `qa_*` 回归，再 commit + push 即可。运行脚本前需按该目录 README 调整原工作区路径并安装依赖。
